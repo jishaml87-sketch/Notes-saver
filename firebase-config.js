@@ -1,9 +1,8 @@
-// Paste your Firebase web app config here (see SETUP.md). Leave the PASTE_ value to keep community features off.
 window.FIREBASE_CONFIG={
-  apiKey:"PASTE_YOUR_API_KEY",
-  authDomain:"PASTE.firebaseapp.com",
-  projectId:"PASTE_PROJECT_ID",
-  storageBucket:"PASTE.appspot.com",
-  messagingSenderId:"PASTE",
-  appId:"PASTE"
+  apiKey:"AIzaSyCWYAQtpVrcTSDwcZMRSPGJf1Y8r5w9dVs",
+  authDomain:"studio-app-9ae66.firebaseapp.com",
+  projectId:"studio-app-9ae66",
+  storageBucket:"studio-app-9ae66.firebasestorage.app",
+  messagingSenderId:"559950756751",
+  appId:"1:559950756751:web:f3ac31fc1e11071d1ca9fa"
 };
