@@ -1,41 +1,103 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Notes Saver</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#4f46e5">
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Studio</title><link rel="manifest" href="manifest.json"><meta name="theme-color" content="#C9A227">
+<link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@400;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
 <style>
-*{box-sizing:border-box}body{font-family:system-ui,sans-serif;margin:0;background:#f3f4f6;color:#111}
-header{background:#4f46e5;color:#fff;padding:14px 16px;display:flex;gap:8px;align-items:center;position:sticky;top:0}
-header h1{font-size:18px;margin:0;flex:1}header input{padding:8px;border-radius:6px;border:0;width:45%}
-main{max-width:720px;margin:auto;padding:12px}
-.form,.note{background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 1px 3px #0002}
-input,textarea{width:100%;border:1px solid #d1d5db;border-radius:6px;padding:8px;font:inherit;margin-bottom:8px}
-textarea{min-height:90px;resize:vertical}
-button{background:#4f46e5;color:#fff;border:0;border-radius:6px;padding:8px 12px;cursor:pointer;margin-right:6px}
-button.s{background:#e5e7eb;color:#111}button.d{background:#dc2626}
-.note h3{margin:0 0 6px}.note p{white-space:pre-wrap;margin:0 0 8px}.meta{font-size:12px;color:#6b7280;margin-bottom:8px}
-.pin{float:right}
+:root{--bg:#FBF6EA;--card:#FFFDF7;--gold:#C9A227;--gold2:#E8D48B;--deep:#8A6D14;--ink:#3B3220;--mute:#8C816A;--line:#EADFC0;--soft:#F5ECD2;--danger:#B5543A}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;font-family:Quicksand,system-ui,sans-serif;background:linear-gradient(180deg,#FFF9E8,#F7EED4);color:var(--ink);min-height:100vh;padding:0 14px 100px}
+h1{font-family:'Playfair Display',serif;text-align:center;margin:26px 0 2px;font-size:34px;color:var(--deep)}
+.sub{text-align:center;color:var(--mute);margin:0 0 16px;letter-spacing:.5px}
+nav{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-bottom:16px}
+nav button{border:1px solid var(--line);background:var(--card);color:var(--ink);padding:9px 14px;border-radius:16px;font:600 14px Quicksand;cursor:pointer}
+nav button.on{background:linear-gradient(135deg,var(--gold),#DDB93F);color:#fff;border-color:var(--gold);box-shadow:0 3px 10px #c9a22744}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:16px;margin-bottom:14px;box-shadow:0 4px 14px #c9a22714}
+input,textarea,select{width:100%;border:1.5px solid var(--line);background:#fff;border-radius:14px;padding:12px;font:500 15px Quicksand;color:var(--ink);outline:none}
+input:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:140px;resize:vertical}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.btn{border:0;border-radius:14px;padding:11px 16px;font:700 14px Quicksand;cursor:pointer;background:linear-gradient(135deg,var(--gold),#DDB93F);color:#fff}
+.btn.s{background:var(--soft);color:var(--deep);border:1px solid var(--line)}.btn.d{background:#f6e3dc;color:var(--danger)}
+.chip{display:inline-block;background:var(--soft);color:var(--deep);padding:4px 10px;border-radius:12px;font-size:12px;font-weight:700}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.chips .chip{cursor:pointer;border:1px solid var(--line)}.chips .chip.on{background:var(--gold);color:#fff}
+.item{display:flex;gap:10px;justify-content:space-between;padding:12px 0;border-bottom:1px dashed var(--line)}.item:last-child{border:0}
+.item .t{font-weight:700;margin:6px 0 2px;word-break:break-word}.item .m{font-size:12px;color:var(--mute)}
+.ic{display:flex;flex-direction:column;gap:2px}.ic button{background:none;border:0;font-size:18px;cursor:pointer}
+.empty{text-align:center;color:var(--mute);padding:30px 0}.empty b{font-size:34px;display:block}
+.chat{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.b{padding:10px 14px;border-radius:16px;max-width:82%;white-space:pre-wrap}.b.me{align-self:flex-end;background:var(--gold);color:#fff}.b.bot{background:var(--soft)}
+.sw{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.sw div{height:70px;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:700;padding:4px;cursor:pointer;border:1px solid #0001}
+.gal{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.gal div{position:relative}.gal img{width:100%;height:130px;object-fit:cover;border-radius:14px}.gal button{position:absolute;top:6px;right:6px;border:0;border-radius:10px;background:#fffd;cursor:pointer}
+.fab{position:fixed;right:18px;bottom:22px;width:58px;height:58px;border-radius:50%;border:0;background:linear-gradient(135deg,var(--gold),#DDB93F);color:#fff;font-size:24px;box-shadow:0 6px 16px #c9a22766;cursor:pointer}
+.ov{position:fixed;inset:0;background:#3b322066;display:none;align-items:center;justify-content:center;padding:20px;z-index:9;backdrop-filter:blur(3px)}
+.ov.show{display:flex}.dlg{background:var(--card);border-radius:24px;padding:22px;width:100%;max-width:380px;box-shadow:0 12px 40px #0003}
+.dlg h3{margin:0 0 10px;font-family:'Playfair Display',serif;color:var(--deep)}.dlg .row{justify-content:flex-end}
+.toast{position:fixed;left:50%;bottom:95px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none;z-index:10}.toast.show{opacity:1}
+.hide{display:none}
 </style></head><body>
-<header><h1>📝 Notes Saver</h1><input id="q" placeholder="Search..."><button class="s" id="exp">Export</button><button class="s" id="imp">Import</button><input type="file" id="file" hidden accept=".json"></header>
-<main><div class="form"><input id="t" placeholder="Title"><textarea id="b" placeholder="Write your note..."></textarea>
-<button id="save">Save note</button><button class="s" id="clr">Clear</button></div><div id="list"></div></main>
+<h1>Studio</h1><p class="sub">your personal design vault</p>
+<nav id="nav"></nav><div id="view"></div>
+<button class="fab" id="fab" title="Quick idea">✨</button>
+<div class="ov" id="ov"><div class="dlg" id="dlg"></div></div><div class="toast" id="toast"></div>
 <script>
-const K='notes-saver-v1';let notes=JSON.parse(localStorage.getItem(K)||'[]'),editId=null;
-const $=i=>document.getElementById(i);
-const persist=()=>localStorage.setItem(K,JSON.stringify(notes));
-function esc(s){return s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-function render(){const q=$('q').value.toLowerCase();
-const r=notes.filter(n=>(n.title+n.body).toLowerCase().includes(q)).sort((a,b)=>b.pin-a.pin||b.updated-a.updated);
-$('list').innerHTML=r.length?r.map(n=>`<div class="note"><h3>${n.pin?'📌 ':''}${esc(n.title||'Untitled')}</h3><div class="meta">${new Date(n.updated).toLocaleString()}</div><p>${esc(n.body)}</p>
-<button class="s" onclick="pin('${n.id}')">${n.pin?'Unpin':'Pin'}</button><button onclick="edit('${n.id}')">Edit</button><button class="d" onclick="del('${n.id}')">Delete</button></div>`).join(''):'<p style="text-align:center;color:#6b7280">No notes yet.</p>'}
-function clr(){$('t').value=$('b').value='';editId=null;$('save').textContent='Save note'}
-$('save').onclick=()=>{const title=$('t').value.trim(),body=$('b').value.trim();if(!title&&!body)return;
-if(editId){const n=notes.find(x=>x.id==editId);Object.assign(n,{title,body,updated:Date.now()})}
-else notes.push({id:Date.now()+'',title,body,pin:false,updated:Date.now()});persist();clr();render()};
-$('clr').onclick=clr;$('q').oninput=render;
-window.edit=id=>{const n=notes.find(x=>x.id==id);$('t').value=n.title;$('b').value=n.body;editId=id;$('save').textContent='Update note';scrollTo(0,0)};
-window.del=id=>{if(confirm('Delete this note?')){notes=notes.filter(x=>x.id!=id);persist();render()}};
-window.pin=id=>{const n=notes.find(x=>x.id==id);n.pin=!n.pin;persist();render()};
-$('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(notes,null,2)],{type:'application/json'}));a.download='notes-backup.json';a.click()};
-$('imp').onclick=()=>$('file').click();
-$('file').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);const ids=new Set(notes.map(n=>n.id));d.forEach(n=>{if(!ids.has(n.id))notes.push(n)});persist();render()}catch{alert('Invalid file')}};r.readAsText(f)};
+const $=s=>document.querySelector(s);
+const DB={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('studio_'+k))??d}catch{return d}},set:(k,v)=>localStorage.setItem('studio_'+k,JSON.stringify(v))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ideas=DB.get('ideas',[]),chat=DB.get('chat',[]),refs=DB.get('refs',[]),writer=DB.get('writer',''),tab='vault',filter='All',q='';
+const TABS=[['vault','💡 Vault'],['chat','💬 Chat'],['refs','🖼️ Refs'],['design','🎨 Design'],['writer','✍️ Writer'],['bot','🤖 Bot'],['more','⋯ More']];
+const TEMPLATES=['New app idea: ','Design concept: ','Feature to build: ','Color palette idea: ','Story/caption: '];
+const RANDOM=['A habit tracker that grows a golden tree','Minimal journal with mood colors','A recipe app for 3 ingredients','Portfolio site with soft gold gradients','Voice-note to task converter','Daily design challenge generator'];
+function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+function dialog({title,text,input,value,ok='OK',cancel}){return new Promise(res=>{
+$('#dlg').innerHTML=`<h3>${esc(title)}</h3>${text?`<p>${esc(text)}</p>`:''}${input?`<textarea id="dv" style="min-height:90px">${esc(value||'')}</textarea>`:''}<div class="row">${cancel?'<button class="btn s" id="dc">Cancel</button>':''}<button class="btn" id="dk">'+ok+'</button></div>`.replace("'+ok+'",ok);
+$('#ov').classList.add('show');const close=v=>{$('#ov').classList.remove('show');res(v)};
+$('#dk').onclick=()=>close(input?$('#dv').value:true);if(cancel)$('#dc').onclick=()=>close(null);if(input)setTimeout(()=>$('#dv').focus(),50)})}
+function renderNav(){$('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" data-k="${k}">${l}</button>`).join('');
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;render()})}
+function cat(t){t=t.toLowerCase();return t.includes('app')?'📱 app':t.includes('design')||t.includes('color')?'🎨 design':t.includes('story')||t.includes('caption')?'✍️ writing':'💡 general'}
+async function addIdea(text){text=text.trim();if(!text)return toast('Type something first');ideas.unshift({id:Date.now(),text,cat:cat(text),pin:false,at:Date.now()});DB.set('ideas',ideas);toast('Idea saved ✨')}
+const V={
+vault(){const cats=['All',...new Set(ideas.map(i=>i.cat))];
+const list=ideas.filter(i=>(filter=='All'||i.cat==filter)&&i.text.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.pin-a.pin||b.at-a.at);
+return `<div class="card"><input id="idea" placeholder="What just hit you?"><div class="row"><button class="btn" id="save">Save idea</button><button class="btn s" id="tpl">Templates</button><button class="btn s" id="rnd">🎲 Random</button></div><p class="m" style="color:var(--mute);font-size:13px;margin:10px 0 0">${list.length} of ${ideas.length} ideas</p></div>
+<div class="card"><input id="sq" placeholder="🔍 Search ideas" value="${esc(q)}"></div>
+<div class="card"><div class="chips">${cats.map(c=>`<span class="chip ${c==filter?'on':''}" data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>
+${list.length?list.map(i=>`<div class="item"><div><span class="chip">${i.cat}</span><div class="t">${esc(i.text)}</div><div class="m">${new Date(i.at).toLocaleString()}</div></div><div class="ic"><button data-a="pin" data-id="${i.id}">${i.pin?'📌':'📍'}</button><button data-a="edit" data-id="${i.id}">✏️</button><button data-a="del" data-id="${i.id}">🗑️</button></div></div>`).join(''):'<div class="empty"><b>✏️</b>Nothing here yet.<br>What\'s the first thing you want to build?</div>'}</div>`},
+chat(){return `<div class="card"><div class="chat" id="cl">${chat.length?chat.map(m=>`<div class="b me">${esc(m)}</div>`).join(''):'<div class="empty">Quick scratch-chat with yourself 💬</div>'}</div><input id="ci" placeholder="Type a message..."><div class="row"><button class="btn" id="cs">Send</button><button class="btn s" id="cc">Clear</button></div></div>`},
+refs(){return `<div class="card"><input id="ru" placeholder="Paste image link (https://...)"><div class="row"><button class="btn" id="ra">Add reference</button><button class="btn s" id="rf">Upload image</button><input type="file" id="rfi" accept="image/*" hidden></div></div><div class="card">${refs.length?`<div class="gal">${refs.map((r,i)=>`<div><img src="${esc(r)}" alt=""><button data-r="${i}">✕</button></div>`).join('')}</div>`:'<div class="empty"><b>🖼️</b>No references yet</div>'}</div>`},
+design(){return `<div class="card"><div class="row" style="margin:0 0 12px"><input id="hx" type="color" value="#C9A227" style="width:70px;height:46px;padding:3px"><button class="btn" id="gp">Generate palette</button></div><div class="sw" id="sw"></div><p style="color:var(--mute);font-size:13px">Tap a swatch to copy its hex code.</p></div>`},
+writer(){return `<div class="card"><textarea id="wt" style="min-height:300px" placeholder="Start writing...">${esc(writer)}</textarea><div class="row"><span class="chip" id="wc"></span><button class="btn s" id="wcp">Copy</button><button class="btn d" id="wcl">Clear</button></div></div>`},
+bot(){return `<div class="card"><div class="chat" id="bl"></div><input id="bi" placeholder="Ask for an idea, e.g. 'app idea' or 'color'"><div class="row"><button class="btn" id="bs">Ask</button></div></div>`},
+more(){return `<div class="card"><div class="row" style="margin:0"><button class="btn" id="ex">Export backup</button><button class="btn s" id="im">Import</button><input type="file" id="imf" accept=".json" hidden></div><div class="row"><button class="btn d" id="wipe">Delete all data</button></div><p style="color:var(--mute);font-size:13px">Data stays on this device. ${ideas.length} ideas · ${refs.length} refs.</p></div>`}};
+const BOT={app:['A pocket budget app with soft gold coin animations','A reading tracker with weekly gold streaks','A voice-memo-to-idea app'],design:['Try cream, gold and warm taupe with rounded cards','Use a serif heading with a rounded sans body','Add subtle gradients instead of hard shadows'],color:['#C9A227 gold, #FBF6EA cream, #8A6D14 deep gold, #3B3220 ink, #E8D48B honey'],write:['Open with a question, then answer it in one line','Write three headlines, keep the shortest']};
+function botReply(t){t=t.toLowerCase();for(const k in BOT)if(t.includes(k))return BOT[k][Math.floor(Math.random()*BOT[k].length)];return RANDOM[Math.floor(Math.random()*RANDOM.length)]}
+function pal(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=(f)=>'#'+[r,g,b].map(c=>Math.round(Math.min(255,Math.max(0,f>0?c+(255-c)*f:c*(1+f)))).toString(16).padStart(2,'0')).join('');return [m(-.4),m(-.2),h,m(.5),m(.85)]}
+function bind(){
+if(tab=='vault'){$('#save').onclick=async()=>{await addIdea($('#idea').value);render()};
+$('#idea').onkeydown=e=>{if(e.key=='Enter')$('#save').click()};
+$('#sq').oninput=e=>{q=e.target.value;const p=e.target.selectionStart;render();$('#sq').focus();$('#sq').setSelectionRange(p,p)};
+$('#rnd').onclick=()=>{$('#idea').value=RANDOM[Math.floor(Math.random()*RANDOM.length)]};
+$('#tpl').onclick=async()=>{$('#dlg').innerHTML='<h3>Templates</h3>'+TEMPLATES.map((t,i)=>`<button class="btn s" style="width:100%;margin-bottom:8px" data-t="${i}">${t}</button>`).join('')+'<div class="row"><button class="btn" id="dk">Close</button></div>';$('#ov').classList.add('show');
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{$('#idea').value=TEMPLATES[b.dataset.t];$('#ov').classList.remove('show');$('#idea').focus()});$('#dk').onclick=()=>$('#ov').classList.remove('show')};
+document.querySelectorAll('.chip[data-c]').forEach(c=>c.onclick=()=>{filter=c.dataset.c;render()});
+document.querySelectorAll('.ic button').forEach(b=>b.onclick=async()=>{const id=+b.dataset.id,i=ideas.find(x=>x.id==id);
+if(b.dataset.a=='pin')i.pin=!i.pin;
+if(b.dataset.a=='del'){if(!await dialog({title:'Delete idea?',text:i.text,ok:'Delete',cancel:1}))return;ideas=ideas.filter(x=>x.id!=id)}
+if(b.dataset.a=='edit'){const v=await dialog({title:'Edit idea',input:1,value:i.text,ok:'Save',cancel:1});if(v===null)return;if(v.trim()){i.text=v.trim();i.cat=cat(i.text)}}
+DB.set('ideas',ideas);render()})}
+if(tab=='chat'){const send=()=>{const v=$('#ci').value.trim();if(!v)return;chat.push(v);DB.set('chat',chat);render();const c=$('#cl');c.scrollTop=c.scrollHeight};$('#cs').onclick=send;$('#ci').onkeydown=e=>e.key=='Enter'&&send();
+$('#cc').onclick=async()=>{if(await dialog({title:'Clear chat?',ok:'Clear',cancel:1})){chat=[];DB.set('chat',chat);render()}}}
+if(tab=='refs'){$('#ra').onclick=()=>{const v=$('#ru').value.trim();if(!v)return toast('Paste a link');refs.unshift(v);DB.set('refs',refs);render()};
+$('#rf').onclick=()=>$('#rfi').click();$('#rfi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{refs.unshift(r.result);DB.set('refs',refs);render()}catch{toast('Image too large')}};r.readAsDataURL(f)};
+document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{refs.splice(+b.dataset.r,1);DB.set('refs',refs);render()})}
+if(tab=='design'){const g=()=>{$('#sw').innerHTML=pal($('#hx').value).map(c=>`<div style="background:${c};color:${parseInt(c.slice(1),16)>0x888888?'#3B3220':'#fff'}" data-h="${c}">${c}</div>`).join('');document.querySelectorAll('[data-h]').forEach(d=>d.onclick=()=>{navigator.clipboard?.writeText(d.dataset.h);toast('Copied '+d.dataset.h)})};$('#gp').onclick=g;g()}
+if(tab=='writer'){const u=()=>{const t=$('#wt').value;$('#wc').textContent=(t.trim()?t.trim().split(/\s+/).length:0)+' words'};u();$('#wt').oninput=()=>{writer=$('#wt').value;DB.set('writer',writer);u()};
+$('#wcp').onclick=()=>{navigator.clipboard?.writeText(writer);toast('Copied')};$('#wcl').onclick=async()=>{if(await dialog({title:'Clear text?',ok:'Clear',cancel:1})){writer='';DB.set('writer','');render()}}}
+if(tab=='bot'){const add=(c,t)=>{$('#bl').insertAdjacentHTML('beforeend',`<div class="b ${c}">${esc(t)}</div>`);$('#bl').scrollTop=1e9};add('bot','Hi! Ask me for an app, design, color or writing idea ✨');
+const ask=()=>{const v=$('#bi').value.trim();if(!v)return;add('me',v);$('#bi').value='';setTimeout(()=>add('bot',botReply(v)),300)};$('#bs').onclick=ask;$('#bi').onkeydown=e=>e.key=='Enter'&&ask()}
+if(tab=='more'){$('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ideas,chat,refs,writer})],{type:'application/json'}));a.download='studio-backup.json';a.click()};
+$('#im').onclick=()=>$('#imf').click();$('#imf').onchange=e=>{const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);ideas=d.ideas||[];chat=d.chat||[];refs=d.refs||[];writer=d.writer||'';DB.set('ideas',ideas);DB.set('chat',chat);DB.set('refs',refs);DB.set('writer',writer);toast('Imported');render()}catch{toast('Invalid file')}};r.readAsText(e.target.files[0])};
+$('#wipe').onclick=async()=>{if(await dialog({title:'Delete everything?',text:'This cannot be undone.',ok:'Delete',cancel:1})){ideas=[];chat=[];refs=[];writer='';['ideas','chat','refs','writer'].forEach(k=>localStorage.removeItem('studio_'+k));render()}}}}
+function render(){renderNav();$('#view').innerHTML=V[tab]();bind()}
+$('#fab').onclick=async()=>{const v=await dialog({title:'Quick idea',input:1,ok:'Save',cancel:1});if(v&&v.trim()){await addIdea(v);render()}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 render();
 </script></body></html>
