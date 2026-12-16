@@ -184,8 +184,8 @@ if(['feed','friends','sunday'].includes(tab)&&ok&&C.ready&&!C.user){$('#asw').on
 if(tab=='more'){const g=id=>document.getElementById(id);if(g('cso'))g('cso').onclick=async()=>{await F.signOut(C.auth);toast('Signed out of community')};if(g('cep'))g('cep').onclick=editProfile;if(g('cph'))g('cph').onclick=changePhoto;if(g('cco'))g('cco').onclick=editCover;if(g('crl'))g('crl').onclick=showRules}}
 const _bind=bind;bind=function(){_bind();cbind()};
 const _award=award;award=function(n,w){const r=_award(n,w);syncXp();return r};
-const _more=V.more;V.more=function(){const on=ok&&C.user&&C.me;return _more()+`<div class="card"><b>🌍 Community account</b><p style="color:var(--mute);font-size:13px">${!ok?'Not set up yet (see SETUP.md).':on?`Signed in as <b>@${esc(C.me.handle)}</b>`:'Not signed in. Open the Feed tab to sign in.'}</p><div class="row">${on?'<button class="btn s" id="cep">✏️ Edit profile</button><button class="btn s" id="cph">📸 Change photo</button><button class="btn s" id="cco">🎨 Edit cover</button>':''}<button class="btn s" id="crl">📜 Rules</button>${on?'<button class="btn s" id="cso">Sign out</button>':''}</div></div>`};
-C.X={F:()=>F,msg,av,viewProfile,disp,uName,uHandle,COVERS,STICKERS,ms,ago,other,need,modal,resize};
+const _more=V.more;V.more=function(){const on=ok&&C.user&&C.me;return _more()+`<div class="card"><b>🌍 Community account</b><p style="color:var(--mute);font-size:13px">${!ok?'Not set up yet (see SETUP.md).':on?`Signed in as <b>@${esc(C.me.handle)}</b>`:'Not signed in. Open the Feed tab to sign in.'}</p><div class="row"><button class="btn s" id="crl">📜 Rules</button>${on?'<button class="btn s" id="cso">Sign out</button>':''}</div></div>`};
+C.X={changePhoto,editProfile,editCover,showRules,coverHtml,F:()=>F,msg,av,viewProfile,disp,uName,uHandle,COVERS,STICKERS,ms,ago,other,need,modal,resize};
 TABS.splice(1,0,['feed','🌍 Feed'],['friends','👥 Friends'],['sunday','🏆 Sunday']);
 renderNav();
 mountSearch();

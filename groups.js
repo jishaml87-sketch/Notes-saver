@@ -172,11 +172,24 @@ function editGroup(){const g=cur();if(!g)return;const m=me(),adm=isAdmin(g,m);le
  const dT=()=>{$('#gth').innerHTML=COV.map((v,i)=>`<span class="sws" data-th="${i}" style="background:linear-gradient(135deg,${v[1]});${theme==i?'outline:2px solid var(--gold)':''}"></span>`).join('');$('#gth').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{theme=+b.dataset.th;dT()})};
  dI();dT();$('#egx').onclick=()=>{c();openInfo()};
  $('#egs').onclick=async()=>{const u={icon,theme};if(adm){const n=$('#egn').value.trim();if(!n)return toast('Name cannot be empty');u.name=n.slice(0,40)}try{await F().updateDoc(F().doc(db(),'groups',g.id),u);c();toast('Group updated ✨')}catch(e){toast(X.msg(e))}}}
+
+// ---------- my profile card (More tab) ----------
+function coverPhoto(){pickPhoto(720,.74,86000,async d=>{const old=C.me.cover||{};const cv={kind:'img',id:old.id||6,src:d,stickers:old.stickers||[]};
+ try{await F().updateDoc(F().doc(db(),'users',me()),{cover:cv});C.me.cover=cv;C.users[me()]=C.me;toast('Cover updated ✨');if(tab=='more')render()}catch(e){toast(X.msg(e))}})}
+function myCard(){const u=C.me,i=lvl(u.xp||0),nl=Math.max(0,Math.ceil(((u.nameChangedAt?X.ms(u.nameChangedAt):0)+12*DAY-Date.now())/DAY)),hl=Math.max(0,Math.ceil(((u.handleChangedAt?X.ms(u.handleChangedAt):0)+30*DAY-Date.now())/DAY));
+ return `<div class="card" style="padding:0;overflow:hidden"><div style="position:relative">${X.coverHtml(u.cover,170).replace('border-radius:16px','border-radius:0')}<button class="btn s" id="mpcov" style="position:absolute;right:10px;top:10px;padding:8px 12px;background:#000a;color:#fff;border:0">🖼️ Cover</button></div>
+ <div style="padding:0 16px 16px"><div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:-44px"><div style="position:relative"><div id="mpav" style="cursor:zoom-in;width:88px">${X.av(me(),u.name,88)}</div><button id="mpcam" style="position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;border-radius:50%;border:2px solid var(--card);background:var(--gold);color:#fff;font-size:15px;cursor:pointer;padding:0">📷</button></div><button class="btn s" id="mped">✏️ Edit</button></div>
+ <h3 style="margin:10px 0 0;font-family:'Playfair Display',serif">${esc(u.name)}</h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><span style="color:var(--mute)">@${esc(u.handle)}</span><span class="chip">${LEVELS[i][1]} Lv ${i+1} ${LEVELS[i][2]}</span><span class="chip">⚡ ${u.xp||0} XP</span></div>
+ <p style="margin:10px 0 0;font-size:14px">${u.bio?esc(u.bio):'<span style="color:var(--mute)">No bio yet. Tap Edit to add one.</span>'}</p>
+ <p style="margin:10px 0 0;font-size:12px;color:var(--mute)">Photo: change any time · Name: once every 12 days${nl?` (locked ${nl} more)`:''} · Username: once every 30 days${hl?` (locked ${hl} more)`:''}</p></div></div>`}
+function bindMy(){const q=id=>document.getElementById(id);if(!q('mpcov'))return;q('mpcov').onclick=coverPhoto;q('mpcam').onclick=X.changePhoto;q('mped').onclick=X.editProfile;
+ q('mpav').onclick=()=>{const u=C.me;if(!u.avatar)return X.changePhoto();const c=X.modal(`<img src="${esc(u.avatar)}" alt="" style="width:100%;border-radius:18px;display:block"><div class="row"><button class="btn s" id="mpz">Close</button></div>`);$('#mpz').onclick=c}}
+const _vm=V.more;V.more=function(){const b=_vm();return(C.user&&C.me)?myCard()+b:b};
 // ---------- wiring ----------
 const _vf=V.friends;V.friends=function(){const base=_vf();if(!(C.user&&C.me)||C.chat)return base;
  if(G.gid&&cur())return barHtml()+chatHtml();return barHtml()+segHtml()+(G.sub=='gr'?listHtml():base)};
 const _vfeed=V.feed;V.feed=function(){const base=_vfeed();return(C.user&&C.me)?barHtml()+base:base};
-const _b=bind;bind=function(){_b();if(!ensure())return;if(tab!='feed'&&tab!='friends')return;bindBar();
+const _b=bind;bind=function(){_b();if(!ensure())return;if(tab=='more'){bindMy();return}if(tab!='feed'&&tab!='friends')return;bindBar();
  if(tab=='friends'&&!C.chat){if(G.gid&&cur()){bindChat();return}
   document.querySelectorAll('[data-sub]').forEach(b=>b.onclick=()=>{G.sub=b.dataset.sub;render()});
   if(G.sub=='gr'){const n=$('#gnew');if(n)n.onclick=newGroup;drawGList()}}};
