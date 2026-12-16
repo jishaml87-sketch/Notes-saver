@@ -30,9 +30,10 @@ async function users(ids){await Promise.all([...new Set(ids)].map(async id=>{if(
 function reset(){[G.unG,G.unS,G.unM].forEach(f=>{try{f&&f()}catch{}});G.unG=G.unS=G.unM=null;G.groups=[];G.sparks=[];G.gid=null;G.msgs=[];G.u=null;SV.open=false}
 function start(){G.u=C.user;
  G.unG=F().onSnapshot(F().query(F().collection(db(),'groups'),F().where('members','array-contains',me())),s=>{G.groups=s.docs.map(d=>({id:d.id,...d.data()}));G.groups.sort((a,b)=>X.ms(b.at)-X.ms(a.at));X.need(G.groups.flatMap(g=>g.members||[]));
-  if(G.gid&&!cur()){closeG(true);toast('You are no longer in that group')}else{drawGList();drawGHead();drawGMsgs()}},e=>toast(X.msg(e)));
+  if(G.gid&&!cur()){closeG(true);toast('You are no longer in that group')}else{const sc=document.querySelector('[data-sub="gr"]');if(sc)sc.textContent='💬 Groups ('+G.groups.length+')';if(G.gid&&tab=='friends'&&!document.getElementById('gml')&&!C.chat)render();else{drawGList();drawGHead();drawGMsgs()}}},e=>toast(X.msg(e)));
  G.unS=F().onSnapshot(F().query(F().collection(db(),'sparks'),F().where('at','>',F().Timestamp.fromMillis(Date.now()-DAY)),F().orderBy('at','desc'),F().limit(100)),s=>{G.sparks=s.docs.map(d=>({id:d.id,...d.data()}));X.need(G.sparks.map(x=>x.uid));drawBar();if(SV.open)drawSpark()},e=>toast(X.msg(e)));
- C.unsubs.push(()=>reset())}
+ C.unsubs.push(()=>reset());cleanOld()}
+async function cleanOld(){try{const s=await F().getDocs(F().query(F().collection(db(),'sparks'),F().where('uid','==',me())));for(const d of s.docs){if(Date.now()-X.ms(d.data().at)>DAY+36e5)await F().deleteDoc(d.ref)}}catch{}}
 function ensure(){const on=!!(C.user&&C.me);if(!on){if(G.u)reset();return false}if(G.u!==C.user){reset();start()}return true}
 // ---------- sparks ----------
 function friendsSet(){const s=new Set([me()]);C.fr.filter(f=>f.status=='accepted').forEach(f=>s.add(X.other(f)));return s}
@@ -56,7 +57,7 @@ function newSpark(){let bg=0,img='';
  draw();$('#snt').oninput=draw;document.querySelectorAll('[data-sbg]').forEach(e=>e.onclick=()=>{bg=+e.dataset.sbg;draw()});
  $('#snph').onclick=()=>pickPhoto(800,.72,130000,d=>{img=d;draw()});$('#snrm').onclick=()=>{img='';draw()};$('#snx').onclick=c;
  $('#snok').onclick=async()=>{const text=$('#snt').value.trim().slice(0,200);if(!text&&!img)return toast('Add text or a photo');
-  const o={uid:me(),name:C.me.name,handle:C.me.handle,kind:img?'img':'text',text,bg,viewers:[],likedBy:[],at:F().serverTimestamp(),expireAt:F().Timestamp.fromMillis(Date.now()+DAY)};if(img)o.img=img;
+  const o={uid:me(),name:C.me.name,handle:C.me.handle,kind:img?'img':'text',text,bg,viewers:[],likedBy:[],at:F().serverTimestamp()};if(img)o.img=img;
   try{$('#snok').disabled=true;await F().addDoc(F().collection(db(),'sparks'),o);c();toast('Spark posted ✨');award(5,'Posted a spark ✨')}catch(e){$('#snok').disabled=false;toast(X.msg(e))}}}
 function openSpark(uid){const l=byUser()[uid]||[];if(!l.length)return;let i=l.findIndex(x=>uid==me()||!(x.viewers||[]).includes(me()));if(i<0)i=0;SV.open=true;SV.uid=uid;SV.i=i;SV.list=false;SV.del=false;
  X.modal('<div id="spc"></div>',()=>{SV.open=false});drawSpark()}
@@ -91,8 +92,8 @@ function newGroup(){let icon='🎨',theme=6;const frs=C.fr.filter(f=>f.status=='
  <div style="margin:8px 0 2px;font-size:13px;font-weight:700">Background theme</div><div id="gth"></div>
  <div style="margin:8px 0 2px;font-size:13px;font-weight:700">Add friends</div><div id="gfr" style="max-height:24vh;overflow:auto">${frs.length?frs.map(u=>`<label style="display:flex;gap:10px;align-items:center;padding:6px 0"><input type="checkbox" data-gf="${u}" style="width:20px;height:20px;flex:none">${X.av(u,uname(u),30)}<span>${esc(uname(u))}</span></label>`).join(''):'<div class="empty" style="padding:8px">You can add friends later.</div>'}</div>
  <div class="row"><button class="btn" id="gok">Create</button><button class="btn s" id="gx">Cancel</button></div>`);
- const dI=()=>{$('#gic').innerHTML=GICONS.map(e=>`<span data-ic="${e}" style="font-size:26px;cursor:pointer;padding:2px 4px;border-radius:10px;${icon==e?'background:var(--soft)':''}">${e}</span>`).join('')+`<button class="btn s" id="gph" style="padding:6px 10px">📷</button>${icon.startsWith('data:')?`<img src="${icon}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">`:''}`;
-  $('#gic').querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{icon=b.dataset.ic;dI()});$('#gph').onclick=()=>pickPhoto(160,.7,30000,d=>{icon=d;dI()})};
+ const dI=()=>{$('#gic').innerHTML=GICONS.map(e=>`<span data-ic="${e}" style="font-size:26px;cursor:pointer;padding:2px 4px;border-radius:10px;${icon==e?'background:var(--soft)':''}">${e}</span>`).join('')+`<button class="btn s" id="gphx" style="padding:6px 10px">📷</button>${icon.startsWith('data:')?`<img src="${icon}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">`:''}`;
+  $('#gic').querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{icon=b.dataset.ic;dI()});$('#gphx').onclick=()=>pickPhoto(160,.7,30000,d=>{icon=d;dI()})};
  const dT=()=>{$('#gth').innerHTML=COV.map((v,i)=>`<span class="sws" data-th="${i}" style="background:linear-gradient(135deg,${v[1]});${theme==i?'outline:2px solid var(--gold)':''}"></span>`).join('');$('#gth').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{theme=+b.dataset.th;dT()})};
  dI();dT();$('#gx').onclick=c;
  $('#gok').onclick=async()=>{const name=$('#gnn').value.trim();if(!name)return toast('Give the group a name');const picks=[...document.querySelectorAll('[data-gf]:checked')].map(x=>x.dataset.gf);
@@ -112,7 +113,7 @@ function chatHtml(){const g=cur();if(!g)return '';
  <div class="chat" id="gml" style="margin:10px 0;border-radius:16px;padding:10px;max-height:50vh;min-height:200px;background:linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4)),linear-gradient(160deg,${gradOf(g)})"></div>
  <div id="gpick" style="display:none;margin-bottom:8px"></div>
  <div class="row" style="margin:0 0 8px"><button class="btn s" id="gemo">😊 Emoji</button><button class="btn s" id="gstk">🏷️ Stickers</button><button class="btn s" id="gimg">📷 Photo</button><button class="btn s" id="gwork">📝 Share work</button></div>
- <div class="row" style="flex-wrap:nowrap;margin:0"><input id="gi" placeholder="Message" maxlength="1000"><button class="btn" id="gs">Send</button></div></div>`}
+ <div class="row" style="flex-wrap:nowrap;margin:0"><input id="gi" placeholder="Message" maxlength="1000"><button class="btn" id="gsend">Send</button></div></div>`}
 function drawGHead(){const e=document.getElementById('ghead'),g=cur();if(!e||!g)return;e.innerHTML=`${gicon(g,40)}<div style="min-width:0"><b>${esc(g.name)}</b><div style="color:var(--mute);font-size:11px">${(g.members||[]).length} members · tap for info</div></div>`;
  const bg=document.getElementById('gml');if(bg)bg.style.background=`linear-gradient(rgba(255,255,255,.4),rgba(255,255,255,.4)),linear-gradient(160deg,${gradOf(g)})`}
 function drawGMsgs(){const e=document.getElementById('gml'),g=cur();if(!e||!g)return;const m=me(),adm=isAdmin(g,m);
@@ -136,7 +137,7 @@ function shareWork(){const list=(typeof ideas!=='undefined'?ideas:[]).slice(0,30
  const c=X.modal(`<h3>📝 Share a work</h3><p style="font-size:13px;color:var(--mute);margin:0 0 6px">Pick one of your Vault ideas to share with the group.</p><div style="max-height:46vh;overflow:auto">${list.length?list.map((x,i)=>`<div class="item" style="cursor:pointer" data-wk="${i}"><div style="word-break:break-word">${esc(String(x.text).slice(0,160))}</div><span>➤</span></div>`).join(''):'<div class="empty">Your Vault is empty. Save an idea first.</div>'}</div><div class="row"><button class="btn s" id="wkx">Cancel</button></div>`);
  $('#wkx').onclick=c;document.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{const x=list[+b.dataset.wk];c();sendG('work',String(x.text).slice(0,1000));award(5,'Shared a work 📝')})}
 function bindChat(){const g=cur();if(!g)return;$('#gback').onclick=()=>closeG();$('#ghead').onclick=openInfo;drawGHead();drawGMsgs();
- const send=()=>{const i=$('#gi'),t=i.value.trim();if(!t)return;i.value='';sendG('text',t)};$('#gs').onclick=send;$('#gi').onkeydown=e=>e.key=='Enter'&&send();
+ const send=()=>{const i=$('#gi'),t=i.value.trim();if(!t)return;i.value='';sendG('text',t)};$('#gsend').onclick=send;$('#gi').onkeydown=e=>e.key=='Enter'&&send();
  $('#gemo').onclick=()=>togglePick('emo');$('#gstk').onclick=()=>togglePick('stk');$('#gwork').onclick=shareWork;
  $('#gimg').onclick=()=>pickPhoto(720,.72,125000,d=>sendG('img','',d))}
 // ---------- groups: info + manage ----------
@@ -167,7 +168,7 @@ function addPeople(){const g=cur();if(!g)return;const ids=C.fr.filter(f=>f.statu
  $('#adx').onclick=()=>{c();openInfo()};document.querySelectorAll('[data-ad]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await addMember(g.id,b.dataset.ad);b.textContent='Added ✓'}catch(e){b.disabled=false;toast(X.msg(e))}})}
 function editGroup(){const g=cur();if(!g)return;const m=me(),adm=isAdmin(g,m);let icon=g.icon||'🎨',theme=gr(g);
  const c=X.modal(`<h3>🎨 Edit group</h3>${adm?`<input id="egn" maxlength="40" value="${esc(g.name)}" placeholder="Group name">`:''}<div style="margin:8px 0 2px;font-size:13px;font-weight:700">Icon</div><div id="gic" style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"></div><div style="margin:8px 0 2px;font-size:13px;font-weight:700">Background theme</div><div id="gth"></div><div class="row"><button class="btn" id="egs">Save</button><button class="btn s" id="egx">Cancel</button></div>`);
- const dI=()=>{$('#gic').innerHTML=GICONS.map(e=>`<span data-ic="${e}" style="font-size:26px;cursor:pointer;padding:2px 4px;border-radius:10px;${icon==e?'background:var(--soft)':''}">${e}</span>`).join('')+`<button class="btn s" id="gph" style="padding:6px 10px">📷</button>${icon.startsWith('data:')?`<img src="${icon}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">`:''}`;$('#gic').querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{icon=b.dataset.ic;dI()});$('#gph').onclick=()=>pickPhoto(160,.7,30000,d=>{icon=d;dI()})};
+ const dI=()=>{$('#gic').innerHTML=GICONS.map(e=>`<span data-ic="${e}" style="font-size:26px;cursor:pointer;padding:2px 4px;border-radius:10px;${icon==e?'background:var(--soft)':''}">${e}</span>`).join('')+`<button class="btn s" id="gphx" style="padding:6px 10px">📷</button>${icon.startsWith('data:')?`<img src="${icon}" alt="" style="width:34px;height:34px;border-radius:50%;object-fit:cover">`:''}`;$('#gic').querySelectorAll('[data-ic]').forEach(b=>b.onclick=()=>{icon=b.dataset.ic;dI()});$('#gphx').onclick=()=>pickPhoto(160,.7,30000,d=>{icon=d;dI()})};
  const dT=()=>{$('#gth').innerHTML=COV.map((v,i)=>`<span class="sws" data-th="${i}" style="background:linear-gradient(135deg,${v[1]});${theme==i?'outline:2px solid var(--gold)':''}"></span>`).join('');$('#gth').querySelectorAll('[data-th]').forEach(b=>b.onclick=()=>{theme=+b.dataset.th;dT()})};
  dI();dT();$('#egx').onclick=()=>{c();openInfo()};
  $('#egs').onclick=async()=>{const u={icon,theme};if(adm){const n=$('#egn').value.trim();if(!n)return toast('Name cannot be empty');u.name=n.slice(0,40)}try{await F().updateDoc(F().doc(db(),'groups',g.id),u);c();toast('Group updated ✨')}catch(e){toast(X.msg(e))}}}
