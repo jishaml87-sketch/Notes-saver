@@ -69,13 +69,13 @@ const TABS=[['vault','💡 Vault'],['chat','💬 Chat'],['refs','🖼️ Refs'],
 const TEMPLATES=['New app idea: ','Design concept: ','Feature to build: ','Color palette idea: ','Story/caption: '];
 const RANDOM=['A habit tracker that grows a golden tree','Minimal journal with mood colors','A recipe app for 3 ingredients','Portfolio site with soft gold gradients','Voice-note to task converter','Daily design challenge generator'];
 
-const LC=['#8FBF7A','#7FB8D6','#C9A227','#F29E4C','#F0602D','#B86BE0','#E5B800','#FF4F9A'];
-const LEVELS=[[0,'🌱','Seedling'],[50,'✏️','Sketcher'],[150,'🎨','Creator'],[300,'🌟','Rising Star'],[500,'🔥','On Fire'],[800,'💎','Visionary'],[1200,'👑','Master'],[2000,'🏆','Legend']];
+const LC=['#8FBF7A','#7FB8D6','#C9A227','#F29E4C','#F0602D','#B86BE0','#E5B800','#FF4F9A','#00E5FF','#7C4DFF','#FFEB3B','#FF9100','#FF4F9A'];
+const LEVELS=[[0,'🌱','Seedling'],[50,'✏️','Sketcher'],[150,'🎨','Creator'],[300,'🌟','Rising Star'],[500,'🔥','On Fire'],[800,'💎','Visionary'],[1200,'👑','Master'],[2000,'🏆','Legend'],[3200,'🚀','Pioneer'],[5000,'🌌','Cosmic'],[8000,'⚡','Titan'],[12000,'🔱','Mythic'],[20000,'🪐','Immortal']];
 let xp=DB.get('xp',0);
 function lvl(x){let i=0;LEVELS.forEach((l,k)=>{if(x>=l[0])i=k});return i}
 function renderHdr(){const i=lvl(xp);document.documentElement.style.setProperty('--lc',LC[i]);const L=LEVELS[i],N=LEVELS[i+1],pct=N?Math.round((xp-L[0])/(N[0]-L[0])*100):100;
 const p=profile;$('#hdr').innerHTML=`<div class="av">${p.avatar?`<img src="${esc(p.avatar)}">`:'👤'}</div><div class="in"><div class="nm"><span>${esc(p.name||'Tap to set profile')}</span><span class="lv">${L[1]} Lv ${i+1} · ${L[2]}</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="xp">${xp} XP${N?` · ${N[0]-xp} to ${N[1]} ${N[2]}`:' · Max level!'}</div></div>`;
-$('#hdr').onclick=()=>go('profile')}
+$('#hdr').onclick=()=>{if(window.C&&C.user&&C.me&&C.pc)C.pc(C.user.uid);else go('profile')}}
 function burst(e){for(let k=0;k<14;k++){const s=document.createElement('span');s.className='fl';s.textContent=e[k%e.length];s.style.left=(10+Math.random()*80)+'vw';s.style.top=(55+Math.random()*30)+'vh';s.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),2200)}}
 async function award(n,why){const before=lvl(xp);xp+=n;DB.set('xp',xp);renderHdr();$('#hdr').classList.remove('pop');void $('#hdr').offsetWidth;$('#hdr').classList.add('pop');toast(`+${n} XP · ${why}`);
 const a=lvl(xp);if(a>before){burst(['✨','🎉','⭐',LEVELS[a][1]]);setTimeout(()=>dialog({title:'Level up! '+LEVELS[a][1],text:`You reached Level ${a+1}: ${LEVELS[a][2]}. Keep creating!`,ok:'Awesome'}),600)}}
@@ -209,6 +209,4 @@ localStorage.removeItem('studio_pin');renderHdr();render();gate();
 </script>
 <script src="firebase-config.js"></script>
 <script src="cloud.js"></script>
-<script src="groups.js"></script>
-<script src="patch.js"></script>
-</body></html>
+<script src="groups.js"></script></body></html>

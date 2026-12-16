@@ -42,7 +42,7 @@ if(C.me){listen();syncXp()}}else C.nicks={};
 redraw()}
 function listen(){const uid=C.user.uid;
 C.unsubs.push(F.onSnapshot(F.query(F.collection(C.db,'posts'),F.orderBy('at','desc'),F.limit(60)),s=>{C.posts=s.docs.map(d=>({id:d.id,...d.data()}));need(C.posts.map(p=>p.uid));drawPosts()},e=>{C.err=msg(e);drawPosts()}));
-C.unsubs.push(F.onSnapshot(F.query(F.collection(C.db,'friendships'),F.where('users','array-contains',uid)),s=>{C.fr=s.docs.map(d=>({id:d.id,...d.data()}));need(C.fr.map(other));drawFriends();drawResults();const gp=document.getElementById('gsr');if(gp&&gp.style.display=='block')gsDraw()},e=>{C.err=msg(e);drawFriends()}))}
+C.unsubs.push(F.onSnapshot(F.query(F.collection(C.db,'friendships'),F.where('users','array-contains',uid)),s=>{C.fr=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>!(f.status=='pending'&&f.requester!=C.user.uid&&C.blocked.includes(other(f))));need(C.fr.map(other));drawFriends();drawResults();const gp=document.getElementById('gsr');if(gp&&gp.style.display=='block')gsDraw()},e=>{C.err=msg(e);drawFriends()}))}
 function need(ids){[...new Set(ids)].forEach(async id=>{if(!id||id in C.users)return;C.users[id]=null;try{const s=await F.getDoc(F.doc(C.db,'users',id));if(s.exists()){C.users[id]=s.data();drawPosts();drawFriends();drawResults()}}catch{}})}
 function redraw(){if(['feed','friends','sunday','more'].includes(tab))render()}
 let xt;function syncXp(){clearTimeout(xt);xt=setTimeout(async()=>{if(!C.user||!C.me)return;if(xp>(C.me.xp||0)){try{await F.updateDoc(F.doc(C.db,'users',C.user.uid),{xp});C.me.xp=xp}catch{}}},3000)}
@@ -99,14 +99,49 @@ e.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>openChat(C.fr.find(f=
 function openChat(f){C.chat={pid:f.id,uid:other(f)};C.msgs=[];
 C.msgUnsub=F.onSnapshot(F.query(F.collection(C.db,'friendships',f.id,'messages'),F.orderBy('at','asc'),F.limitToLast(100)),s=>{C.msgs=s.docs.map(d=>({id:d.id,...d.data()}));drawMsgs()},e=>toast(msg(e)));render()}
 function closeChat(){if(C.msgUnsub){C.msgUnsub();C.msgUnsub=null}C.chat=null;render()}
-function drawMsgs(){const e=document.getElementById('mlist');if(!e)return;const me=C.user.uid;
-e.innerHTML=C.msgs.length?C.msgs.map(m=>{const mine=m.from==me;const body=m.deleted?`<span style="opacity:.6;font-style:italic">🚫 Message deleted</span>`:lk(esc(m.text))+(m.edited?' <small style="opacity:.65">(edited)</small>':'');
-return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:82%"><div class="b ${mine?'me':'bot'}" style="max-width:100%">${body}</div>${mine&&!m.deleted?`<div style="text-align:right;font-size:13px"><span data-medit="${m.id}" style="cursor:pointer;padding:4px">✏️</span><span data-mdel="${m.id}" style="cursor:pointer;padding:4px">🗑️</span></div>`:''}</div>`}).join(''):'<div class="empty">Say hi 👋</div>';
+const EDITMS=16*36e5;
+const CTHEMES=[['Default',''],['Midnight','linear-gradient(160deg,#141a2e,#2a3358)'],['Ocean','linear-gradient(160deg,#0f3a52,#1f7a8c)'],['Forest','linear-gradient(160deg,#10301f,#2f6a43)'],['Rose','linear-gradient(160deg,#4a1a2c,#9a3a62)'],['Sunset','linear-gradient(160deg,#4a2a14,#b8502f)'],['Lavender','linear-gradient(160deg,#2c2150,#6f54b0)'],['Gold','linear-gradient(160deg,#3a2f10,#9a7a1c)'],['Charcoal','linear-gradient(160deg,#16161a,#2c2c36)']];
+(function(){const st=document.createElement('style');st.textContent=`.chh{display:flex;gap:10px;align-items:center;padding-bottom:10px;margin-bottom:10px;border-bottom:1px solid var(--line)}.chn{flex:1;min-width:0;cursor:pointer}.chn b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chs{font-size:11px;color:var(--mute);margin-top:1px}.chat.themed{border-radius:16px;padding:12px;min-height:240px}.b.tap{cursor:pointer}.mt{font-size:10px;color:var(--mute);margin:2px 6px 0}.chat.themed .mt{color:#fff;opacity:.75}.chmn{display:flex;flex-direction:column;gap:8px}.chmn .btn{text-align:center}.cth{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.cth .sws{width:44px;height:44px}.cth .sws.on{outline:2px solid var(--gold)}`;document.head.appendChild(st)})();
+function chatBg(pid){const t=DB.get('cthemes',{})[pid];if(!t)return'';if(t.img)return 'linear-gradient(rgba(0,0,0,.3),rgba(0,0,0,.3)),url("'+t.img+'") center/cover';return t.i&&CTHEMES[t.i]?CTHEMES[t.i][1]:''}
+function fmtTime(t){try{return new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'})}catch{return''}}
+function drawMsgs(){const e=document.getElementById('mlist');if(!e||!C.chat)return;const me=C.user.uid;
+const bg=chatBg(C.chat.pid);e.classList.toggle('themed',!!bg);e.style.background=bg;
+const cl=(DB.get('cleared',{})[C.chat.pid])||0;const list=C.msgs.filter(m=>ms(m.at)>cl);
+e.innerHTML=list.length?list.map(m=>{const mine=m.from==me;const body=m.deleted?`<span style="opacity:.6;font-style:italic">Message deleted</span>`:lk(esc(m.text));
+const meta=fmtTime(ms(m.at))+(m.edited&&!m.deleted?' · edited':'');
+return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:82%"><div class="b ${mine?'me':'bot'}${mine&&!m.deleted?' tap':''}" data-mid="${m.id}" style="max-width:100%">${body}</div><div class="mt" style="text-align:${mine?'right':'left'}">${meta}</div></div>`}).join(''):'<div class="empty">No messages yet. Say hi.</div>';
 e.scrollTop=e.scrollHeight;
-e.querySelectorAll('[data-medit]').forEach(b=>b.onclick=async()=>{const m=C.msgs.find(x=>x.id==b.dataset.medit);const v=await dialog({title:'Edit message',input:1,value:m.text,ok:'Save',cancel:1});if(v===null||!v.trim()||v.trim()==m.text)return;try{await F.updateDoc(F.doc(C.db,'friendships',C.chat.pid,'messages',m.id),{text:v.trim().slice(0,1000),edited:true})}catch(x){toast(msg(x))}});
-e.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=async()=>{if(!await dialog({title:'Delete message?',text:'It will show as deleted for both of you.',ok:'Delete',cancel:1}))return;try{await F.updateDoc(F.doc(C.db,'friendships',C.chat.pid,'messages',b.dataset.mdel),{text:'',deleted:true})}catch(x){toast(msg(x))}})}
+e.querySelectorAll('.tap').forEach(b=>b.onclick=()=>msgMenu(b.dataset.mid))}
+function msgMenu(id){const m=C.msgs.find(x=>x.id==id);if(!m||m.deleted||m.from!=C.user.uid)return;
+const left=EDITMS-(Date.now()-ms(m.at)),can=left>0;
+const cx=modal(`<h3 style="margin:0 0 8px">Message</h3><div style="font-size:14px;word-break:break-word;color:var(--mute);margin-bottom:10px">${esc(String(m.text).slice(0,140))}</div><div class="chmn"><button class="btn" id="mmE" ${can?'':'disabled'}>Edit message</button><div style="font-size:11px;color:var(--mute);text-align:center;margin-top:-4px">${can?'You can edit for '+Math.max(1,Math.ceil(left/36e5))+' more hour(s)':'Messages can only be edited within 16 hours'}</div><button class="btn s" id="mmC">Copy text</button><button class="btn d" id="mmD">Delete for everyone</button><button class="btn s" id="mmX">Close</button></div>`);
+$('#mmX').onclick=cx;
+$('#mmC').onclick=async()=>{cx();try{await navigator.clipboard.writeText(m.text);toast('Copied')}catch{toast('Could not copy')}};
+$('#mmE').onclick=async()=>{cx();if(Date.now()-ms(m.at)>=EDITMS)return toast('Editing closed after 16 hours');const v=await dialog({title:'Edit message',input:1,value:m.text,ok:'Save',cancel:1});if(v===null||!v.trim()||v.trim()==m.text)return;if(Date.now()-ms(m.at)>=EDITMS)return toast('Editing closed after 16 hours');try{await F.updateDoc(F.doc(C.db,'friendships',C.chat.pid,'messages',m.id),{text:v.trim().slice(0,1000),edited:true})}catch(x){toast(msg(x))}};
+$('#mmD').onclick=async()=>{cx();if(!await dialog({title:'Delete message?',text:'It will show as deleted for both of you.',ok:'Delete',cancel:1}))return;try{await F.updateDoc(F.doc(C.db,'friendships',C.chat.pid,'messages',m.id),{text:'',deleted:true})}catch(x){toast(msg(x))}}}
+function chatMenu(){if(!C.chat)return;const uid=C.chat.uid,pid=C.chat.pid,nm=disp(uid);
+const cx=modal(`<h3 style="margin:0 0 10px">${esc(nm)}</h3><div class="chmn"><button class="btn s" id="cmP">View profile</button><button class="btn s" id="cmN">${nick(uid)?'Change nickname':'Set nickname'}</button><button class="btn s" id="cmT">Chat theme</button><button class="btn s" id="cmC">Clear chat on this device</button><button class="btn s" id="cmU">Delete all my messages</button><button class="btn d" id="cmB">Block ${esc(nm)}</button><button class="btn s" id="cmX">Close</button></div>`);
+$('#cmX').onclick=cx;
+$('#cmP').onclick=()=>{cx();viewProfile(uid)};
+$('#cmN').onclick=()=>{cx();setNick(uid)};
+$('#cmT').onclick=()=>{cx();chatTheme()};
+$('#cmC').onclick=async()=>{cx();if(!await dialog({title:'Clear this chat?',text:'The messages disappear from this phone only. '+nm+' keeps their copy.',ok:'Clear',cancel:1}))return;const d=DB.get('cleared',{});d[pid]=Date.now();DB.set('cleared',d);drawMsgs();toast('Chat cleared')};
+$('#cmU').onclick=async()=>{cx();const mine=C.msgs.filter(m=>m.from==C.user.uid&&!m.deleted);if(!mine.length)return toast('You have no messages here');if(!await dialog({title:'Delete all your messages?',text:'Your '+mine.length+' recent message'+(mine.length>1?'s':'')+' will show as deleted for both of you. Their messages stay.',ok:'Delete',cancel:1}))return;try{const b=F.writeBatch(C.db);mine.slice(0,450).forEach(m=>b.update(F.doc(C.db,'friendships',pid,'messages',m.id),{text:'',deleted:true}));await b.commit();toast('Your messages were deleted')}catch(x){toast(msg(x))}};
+$('#cmB').onclick=()=>{cx();blockUser(uid)}}
+function chatTheme(){if(!C.chat)return;const pid=C.chat.pid,cur=DB.get('cthemes',{})[pid]||{};
+const cx=modal(`<h3 style="margin:0 0 4px">Chat theme</h3><div style="font-size:12px;color:var(--mute)">Only you see this on this phone.</div><div class="cth">${CTHEMES.map((t,i)=>`<span class="sws ${(!cur.img&&(cur.i||0)==i)?'on':''}" data-ct="${i}" title="${t[0]}" style="background:${t[1]||'var(--soft)'}"></span>`).join('')}</div><div class="chmn"><button class="btn s" id="ctP">Use a photo</button><button class="btn s" id="ctX">Done</button></div>`);
+const save=t=>{const d=DB.get('cthemes',{});if(t)d[pid]=t;else delete d[pid];DB.set('cthemes',d);drawMsgs()};
+$('#ctX').onclick=cx;
+document.querySelectorAll('[data-ct]').forEach(s=>s.onclick=()=>{const i=+s.dataset.ct;save(i?{i}:null);cx();chatTheme()});
+$('#ctP').onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const fl=f.files[0];if(fl)resize(fl,540,720,d=>{cx();save({img:d});toast('Theme set')})};f.click()}}
+async function blockUser(uid){const nm=disp(uid);
+if(!await dialog({title:'Block '+nm+'?',text:'They are removed from your friends and their posts are hidden from you. You can unblock them later from their profile.',ok:'Block',cancel:1}))return;
+if(!C.blocked.includes(uid)){C.blocked.push(uid);DB.set('blocked',C.blocked)}
+let removed=true;try{const f=C.fr.find(x=>x.id==pidOf(C.user.uid,uid));if(f)await F.deleteDoc(F.doc(C.db,'friendships',f.id))}catch(x){removed=false}
+if(C.chat)closeChat();else render();
+toast(removed?nm+' blocked':'Blocked on this phone. Could not remove the friendship')}
 V.friends=function(){const g=gateHtml();if(g)return g;
-if(C.chat)return `<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><button class="btn s" id="cback">‹</button>${av(C.chat.uid,uName(C.chat.uid),38)}<div style="flex:1;cursor:pointer" id="cname"><b>${esc(disp(C.chat.uid))}</b><div style="color:var(--mute);font-size:11px">🔒 Private chat · 🏷️ ${nick(C.chat.uid)?'change nickname':'set nickname'}</div></div></div><div class="chat" id="mlist" style="max-height:52vh"></div><div class="row" style="flex-wrap:nowrap"><input id="mi" placeholder="Message" maxlength="1000"><button class="btn" id="ms">Send</button></div></div>`;
+if(C.chat)return `<div class="card"><div class="chh"><button class="btn s" id="cback">‹</button>${av(C.chat.uid,uName(C.chat.uid),40)}<div class="chn" id="cname"><b>${esc(disp(C.chat.uid))}</b><div class="chs">Private chat</div></div><button class="btn s" id="cmenu" aria-label="Chat options" style="padding:8px 14px;font-size:18px;line-height:1">⋮</button></div><div class="chat" id="mlist" style="max-height:52vh"></div><div class="row" style="flex-wrap:nowrap"><input id="mi" placeholder="Message" maxlength="1000"><button class="btn" id="ms">Send</button></div></div>`;
 return `<div class="card"><input id="fh" placeholder="🔍 Find friends by @username" autocomplete="off"><div id="fres"></div><p style="color:var(--mute);font-size:12px;margin:8px 0 0">Your username: <b>@${esc(C.me.handle)}</b></p></div><div class="card" id="flist"></div>`};
 
 function resBtn(u,r){return r=='none'?`<button class="btn" data-add="${u.uid}">Add</button>`:r=='friend'?`<button class="btn" data-gchat="${u.uid}">💬 Chat</button>`:`<span class="chip">${{sent:'Pending',incoming:'Wants to add you'}[r]}</span>`}
@@ -188,14 +223,14 @@ try{await F.addDoc(F.collection(C.db,'posts'),{uid:C.user.uid,name:C.me.name,han
 function cbind(){
 const authed=ok&&C.ready&&C.user&&C.me;
 if(tab=='feed'&&authed){document.querySelectorAll('[data-pt]').forEach(c=>c.onclick=()=>{C.ptype=c.dataset.pt;render()});document.querySelectorAll('[data-f]').forEach(c=>c.onclick=()=>{C.filter=c.dataset.f;render()});$('#ppost').onclick=doPost;drawPosts()}
-if(tab=='friends'&&authed){if(C.chat){$('#cname').onclick=()=>setNick(C.chat.uid);$('#cback').onclick=closeChat;$('#ms').onclick=sendMsg;$('#mi').onkeydown=e=>e.key=='Enter'&&sendMsg();drawMsgs()}else if($('#fh')){$('#fh').oninput=e=>liveSearch(e.target.value);drawFriends();drawResults()}}
+if(tab=='friends'&&authed){if(C.chat){$('#cname').onclick=()=>viewProfile(C.chat.uid);$('#cmenu').onclick=chatMenu;$('#cback').onclick=closeChat;$('#ms').onclick=sendMsg;$('#mi').onkeydown=e=>e.key=='Enter'&&sendMsg();drawMsgs()}else if($('#fh')){$('#fh').oninput=e=>liveSearch(e.target.value);drawFriends();drawResults()}}
 if(tab=='sunday'&&authed&&sunOpen()){$('#sce').onclick=editCover;$('#srf').onclick=loadLb;loadLb()}
 if(['feed','friends','sunday'].includes(tab)&&ok&&C.ready&&!C.user){$('#asw').onclick=()=>{C.mode=C.mode=='up'?'in':'up';render()};$('#ago').onclick=()=>C.mode=='up'?signUp():signIn();$('#ap').onkeydown=e=>e.key=='Enter'&&$('#ago').click();const rl=$('#arl');if(rl)rl.onclick=e=>{e.preventDefault();showRules()};const fg=$('#afg');if(fg)fg.onclick=async e=>{e.preventDefault();const em=$('#ae').value.trim();if(!em)return toast('Type your email first');try{await F.sendPasswordResetEmail(C.auth,em);toast('Reset email sent')}catch(x){toast(msg(x))}}}
 if(tab=='more'){const g=id=>document.getElementById(id);if(g('cso'))g('cso').onclick=async()=>{await F.signOut(C.auth);toast('Signed out of community')};if(g('cep'))g('cep').onclick=editProfile;if(g('cph'))g('cph').onclick=changePhoto;if(g('cco'))g('cco').onclick=editCover;if(g('crl'))g('crl').onclick=showRules}}
 const _bind=bind;bind=function(){_bind();cbind()};
 const _award=award;award=function(n,w){const r=_award(n,w);syncXp();return r};
 const _more=V.more;V.more=function(){const on=ok&&C.user&&C.me;return _more()+`<div class="card"><b>🌍 Community account</b><p style="color:var(--mute);font-size:13px">${!ok?'Not set up yet (see SETUP.md).':on?`Signed in as <b>@${esc(C.me.handle)}</b>`:'Not signed in. Open the Feed tab to sign in.'}</p><div class="row"><button class="btn s" id="crl">📜 Rules</button>${on?'<button class="btn s" id="cso">Sign out</button>':''}</div></div>`};
-C.X={drawPosts,postHtml,bindPosts,findPost,openChat,setNick,sendReq,changePhoto,editProfile,editCover,showRules,coverHtml,F:()=>F,msg,av,viewProfile,disp,uName,uHandle,COVERS,STICKERS,ms,ago,other,need,modal,resize};
+C.X={blockUser,drawPosts,postHtml,bindPosts,findPost,openChat,setNick,sendReq,changePhoto,editProfile,editCover,showRules,coverHtml,F:()=>F,msg,av,viewProfile,disp,uName,uHandle,COVERS,STICKERS,ms,ago,other,need,modal,resize};
 TABS.splice(1,0,['feed','🌍 Feed'],['friends','👥 Friends'],['sunday','🏆 Sunday']);
 renderNav();
 init();
