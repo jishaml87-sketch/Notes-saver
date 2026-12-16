@@ -33,7 +33,7 @@ input:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:140px;re
 .toast{position:fixed;left:50%;bottom:95px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:20px;opacity:0;transition:.3s;pointer-events:none;z-index:10}.toast.show{opacity:1}
 .hide{display:none}
 </style></head><body>
-<h1>Studio</h1><p class="sub">your personal design vault</p>
+<h1>Studio</h1><p class="sub" id="sub">your personal design vault</p>
 <nav id="nav"></nav><div id="view"></div>
 <button class="fab" id="fab" title="Quick idea">✨</button>
 <div class="ov" id="ov"><div class="dlg" id="dlg"></div></div><div class="toast" id="toast"></div>
@@ -41,8 +41,8 @@ input:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:140px;re
 const $=s=>document.querySelector(s);
 const DB={get:(k,d)=>{try{return JSON.parse(localStorage.getItem('studio_'+k))??d}catch{return d}},set:(k,v)=>localStorage.setItem('studio_'+k,JSON.stringify(v))};
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let ideas=DB.get('ideas',[]),chat=DB.get('chat',[]),refs=DB.get('refs',[]),writer=DB.get('writer',''),tab='vault',filter='All',q='';
-const TABS=[['vault','💡 Vault'],['chat','💬 Chat'],['refs','🖼️ Refs'],['design','🎨 Design'],['writer','✍️ Writer'],['bot','🤖 Bot'],['more','⋯ More']];
+let profile=DB.get('profile',{name:'',bio:'',avatar:''}),ideas=DB.get('ideas',[]),chat=DB.get('chat',[]),refs=DB.get('refs',[]),writer=DB.get('writer',''),tab='vault',filter='All',q='';
+const TABS=[['vault','💡 Vault'],['chat','💬 Chat'],['refs','🖼️ Refs'],['design','🎨 Design'],['writer','✍️ Writer'],['bot','🤖 Bot'],['profile','👤 Profile'],['more','⋯ More']];
 const TEMPLATES=['New app idea: ','Design concept: ','Feature to build: ','Color palette idea: ','Story/caption: '];
 const RANDOM=['A habit tracker that grows a golden tree','Minimal journal with mood colors','A recipe app for 3 ingredients','Portfolio site with soft gold gradients','Voice-note to task converter','Daily design challenge generator'];
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
@@ -57,20 +57,31 @@ async function addIdea(text){text=text.trim();if(!text)return toast('Type someth
 const V={
 vault(){const cats=['All',...new Set(ideas.map(i=>i.cat))];
 const list=ideas.filter(i=>(filter=='All'||i.cat==filter)&&i.text.toLowerCase().includes(q.toLowerCase())).sort((a,b)=>b.pin-a.pin||b.at-a.at);
-return `<div class="card"><input id="idea" placeholder="What just hit you?"><div class="row"><button class="btn" id="save">Save idea</button><button class="btn s" id="tpl">Templates</button><button class="btn s" id="rnd">🎲 Random</button></div><p class="m" style="color:var(--mute);font-size:13px;margin:10px 0 0">${list.length} of ${ideas.length} ideas</p></div>
+return `<div class="card"><input id="idea" placeholder="What just hit you?"><div class="row"><button class="btn" id="save">Save idea</button><button class="btn s" id="tpl">Templates</button><button class="btn s" id="rnd">🎲 Random</button><button class="btn s" id="mic">🎤 Voice</button></div><p class="m" style="color:var(--mute);font-size:13px;margin:10px 0 0">${list.length} of ${ideas.length} ideas</p></div>
 <div class="card"><input id="sq" placeholder="🔍 Search ideas" value="${esc(q)}"></div>
 <div class="card"><div class="chips">${cats.map(c=>`<span class="chip ${c==filter?'on':''}" data-c="${esc(c)}">${esc(c)}</span>`).join('')}</div>
 ${list.length?list.map(i=>`<div class="item"><div><span class="chip">${i.cat}</span><div class="t">${esc(i.text)}</div><div class="m">${new Date(i.at).toLocaleString()}</div></div><div class="ic"><button data-a="pin" data-id="${i.id}">${i.pin?'📌':'📍'}</button><button data-a="edit" data-id="${i.id}">✏️</button><button data-a="del" data-id="${i.id}">🗑️</button></div></div>`).join(''):'<div class="empty"><b>✏️</b>Nothing here yet.<br>What\'s the first thing you want to build?</div>'}</div>`},
 chat(){return `<div class="card"><div class="chat" id="cl">${chat.length?chat.map(m=>`<div class="b me">${esc(m)}</div>`).join(''):'<div class="empty">Quick scratch-chat with yourself 💬</div>'}</div><input id="ci" placeholder="Type a message..."><div class="row"><button class="btn" id="cs">Send</button><button class="btn s" id="cc">Clear</button></div></div>`},
 refs(){return `<div class="card"><input id="ru" placeholder="Paste image link (https://...)"><div class="row"><button class="btn" id="ra">Add reference</button><button class="btn s" id="rf">Upload image</button><input type="file" id="rfi" accept="image/*" hidden></div></div><div class="card">${refs.length?`<div class="gal">${refs.map((r,i)=>`<div><img src="${esc(r)}" alt=""><button data-r="${i}">✕</button></div>`).join('')}</div>`:'<div class="empty"><b>🖼️</b>No references yet</div>'}</div>`},
-design(){return `<div class="card"><div class="row" style="margin:0 0 12px"><input id="hx" type="color" value="#C9A227" style="width:70px;height:46px;padding:3px"><button class="btn" id="gp">Generate palette</button></div><div class="sw" id="sw"></div><p style="color:var(--mute);font-size:13px">Tap a swatch to copy its hex code.</p></div>`},
-writer(){return `<div class="card"><textarea id="wt" style="min-height:300px" placeholder="Start writing...">${esc(writer)}</textarea><div class="row"><span class="chip" id="wc"></span><button class="btn s" id="wcp">Copy</button><button class="btn d" id="wcl">Clear</button></div></div>`},
+design(){return `<div class="card"><div class="row" style="margin:0 0 12px"><input id="hx" type="color" value="#c9a227" style="width:70px;height:46px;padding:3px"><button class="btn" id="gp">Generate palette</button></div><div class="sw" id="sw"></div><p style="color:var(--mute);font-size:13px">Tap a swatch to copy its hex code.</p></div>`},
+writer(){return `<div class="card"><textarea id="wt" style="min-height:300px" placeholder="Start writing...">${esc(writer)}</textarea><div class="row"><span class="chip" id="wc"></span><button class="btn s" id="mic">🎤 Voice</button><button class="btn s" id="wcp">Copy</button><button class="btn d" id="wcl">Clear</button></div></div>`},
 bot(){return `<div class="card"><div class="chat" id="bl"></div><input id="bi" placeholder="Ask for an idea, e.g. 'app idea' or 'color'"><div class="row"><button class="btn" id="bs">Ask</button></div></div>`},
+profile(){const p=profile;return `<div class="card" style="text-align:center"><div style="width:90px;height:90px;border-radius:50%;margin:0 auto 10px;background:var(--soft);border:3px solid var(--gold);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:38px">${p.avatar?`<img src="${esc(p.avatar)}" style="width:100%;height:100%;object-fit:cover">`:'👤'}</div><button class="btn s" id="pa">Change photo</button><input type="file" id="paf" accept="image/*" hidden>
+<input id="pn" placeholder="Your name" value="${esc(p.name)}" style="margin-top:12px"><textarea id="pb" style="min-height:80px;margin-top:8px" placeholder="Short bio">${esc(p.bio)}</textarea><div class="row" style="justify-content:center"><button class="btn" id="ps">Save profile</button></div>
+<p style="color:var(--mute);font-size:13px">${ideas.length} ideas saved · profile stays on this device</p></div>`},
 more(){return `<div class="card"><div class="row" style="margin:0"><button class="btn" id="ex">Export backup</button><button class="btn s" id="im">Import</button><input type="file" id="imf" accept=".json" hidden></div><div class="row"><button class="btn d" id="wipe">Delete all data</button></div><p style="color:var(--mute);font-size:13px">Data stays on this device. ${ideas.length} ideas · ${refs.length} refs.</p></div>`}};
 const BOT={app:['A pocket budget app with soft gold coin animations','A reading tracker with weekly gold streaks','A voice-memo-to-idea app'],design:['Try cream, gold and warm taupe with rounded cards','Use a serif heading with a rounded sans body','Add subtle gradients instead of hard shadows'],color:['#C9A227 gold, #FBF6EA cream, #8A6D14 deep gold, #3B3220 ink, #E8D48B honey'],write:['Open with a question, then answer it in one line','Write three headlines, keep the shortest']};
 function botReply(t){t=t.toLowerCase();for(const k in BOT)if(t.includes(k))return BOT[k][Math.floor(Math.random()*BOT[k].length)];return RANDOM[Math.floor(Math.random()*RANDOM.length)]}
+function lum(c){const n=parseInt(c.slice(1),16);return .299*(n>>16)+.587*(n>>8&255)+.114*(n&255)}
 function pal(h){const n=parseInt(h.slice(1),16),r=n>>16,g=n>>8&255,b=n&255,m=(f)=>'#'+[r,g,b].map(c=>Math.round(Math.min(255,Math.max(0,f>0?c+(255-c)*f:c*(1+f)))).toString(16).padStart(2,'0')).join('');return [m(-.4),m(-.2),h,m(.5),m(.85)]}
+function voice(target,append){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR)return toast('Voice not supported in this browser');
+const r=new SR();r.lang='en-IN';r.interimResults=false;toast('Listening… speak now 🎤');
+r.onresult=e=>{const t=e.results[0][0].transcript;const el=$(target);el.value=(append&&el.value?el.value+' ':'')+t;el.dispatchEvent(new Event('input'))};
+r.onerror=e=>toast('Mic error: '+e.error);r.start()}
 function bind(){
+const mic=$('#mic');if(mic)mic.onclick=()=>voice(tab=='vault'?'#idea':'#wt',true);
+if(tab=='profile'){$('#pa').onclick=()=>$('#paf').click();$('#paf').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d'),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,200,200);profile.avatar=c.toDataURL('image/jpeg',.8);DB.set('profile',profile);render()};im.src=r.result};r.readAsDataURL(f)};
+$('#ps').onclick=()=>{profile.name=$('#pn').value.trim();profile.bio=$('#pb').value.trim();DB.set('profile',profile);toast('Profile saved');}}
 if(tab=='vault'){$('#save').onclick=async()=>{await addIdea($('#idea').value);render()};
 $('#idea').onkeydown=e=>{if(e.key=='Enter')$('#save').click()};
 $('#sq').oninput=e=>{q=e.target.value;const p=e.target.selectionStart;render();$('#sq').focus();$('#sq').setSelectionRange(p,p)};
@@ -88,7 +99,7 @@ $('#cc').onclick=async()=>{if(await dialog({title:'Clear chat?',ok:'Clear',cance
 if(tab=='refs'){$('#ra').onclick=()=>{const v=$('#ru').value.trim();if(!v)return toast('Paste a link');refs.unshift(v);DB.set('refs',refs);render()};
 $('#rf').onclick=()=>$('#rfi').click();$('#rfi').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{try{refs.unshift(r.result);DB.set('refs',refs);render()}catch{toast('Image too large')}};r.readAsDataURL(f)};
 document.querySelectorAll('[data-r]').forEach(b=>b.onclick=()=>{refs.splice(+b.dataset.r,1);DB.set('refs',refs);render()})}
-if(tab=='design'){const g=()=>{$('#sw').innerHTML=pal($('#hx').value).map(c=>`<div style="background:${c};color:${parseInt(c.slice(1),16)>0x888888?'#3B3220':'#fff'}" data-h="${c}">${c}</div>`).join('');document.querySelectorAll('[data-h]').forEach(d=>d.onclick=()=>{navigator.clipboard?.writeText(d.dataset.h);toast('Copied '+d.dataset.h)})};$('#gp').onclick=g;g()}
+if(tab=='design'){const g=()=>{$('#sw').innerHTML=pal($('#hx').value).map(c=>`<div style="background:${c};color:${lum(c)>150?'#3B3220':'#fff'}" data-h="${c}">${c}</div>`).join('');document.querySelectorAll('[data-h]').forEach(d=>d.onclick=()=>{navigator.clipboard?.writeText(d.dataset.h);toast('Copied '+d.dataset.h)})};$('#gp').onclick=g;g()}
 if(tab=='writer'){const u=()=>{const t=$('#wt').value;$('#wc').textContent=(t.trim()?t.trim().split(/\s+/).length:0)+' words'};u();$('#wt').oninput=()=>{writer=$('#wt').value;DB.set('writer',writer);u()};
 $('#wcp').onclick=()=>{navigator.clipboard?.writeText(writer);toast('Copied')};$('#wcl').onclick=async()=>{if(await dialog({title:'Clear text?',ok:'Clear',cancel:1})){writer='';DB.set('writer','');render()}}}
 if(tab=='bot'){const add=(c,t)=>{$('#bl').insertAdjacentHTML('beforeend',`<div class="b ${c}">${esc(t)}</div>`);$('#bl').scrollTop=1e9};add('bot','Hi! Ask me for an app, design, color or writing idea ✨');
