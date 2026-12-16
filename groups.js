@@ -3,7 +3,7 @@
 if(!window.C||!C.X||!C.ok)return;
 const X=C.X,F=()=>X.F(),db=()=>C.db,me=()=>C.user.uid;
 const COV=X.COVERS,DAY=864e5;
-const G={sub:'fr',groups:[],gid:null,msgs:[],sparks:[],u:null,unG:null,unS:null,unM:null,reqs:{},rqU:{},ann:[],mail:[],unA:null,unMail:null,admin:false,banned:false,poll:null,myVote:null,unP:null,cfg:null};
+const G={sub:'fr',groups:[],gid:null,msgs:[],sparks:[],u:null,unG:null,unS:null,unM:null,reqs:{},rqU:{},ann:[],mail:[],unA:null,unMail:null,admin:false,banned:false,poll:null,myVote:null,unP:null,cfg:null,unSv:null,dl:false};
 const SV={open:false,uid:null,i:0,list:false,seen:{},del:false};
 const EMO=['😀','😂','🥹','😍','🤩','😎','🥳','😭','😴','🤔','👍','👏','🙌','🙏','💪','🔥','💯','✨','🌟','💖','❤️','🎨','✍️','📚','💡','🎧','🌸','🍀','☕','🎉'];
 const STK=['🥳','😍','🤩','😂','🥹','😎','🤝','👏','🙌','💪','🔥','💯','🎉','🎨','✍️','📖','💡','🌟','🫶','💖','😴','🤔','🙏','👀'].concat(X.STICKERS.slice(0,12));
@@ -28,7 +28,7 @@ function shrink(file,max,q,limit,cb){const r=new FileReader();r.onerror=()=>cb(n
 function pickPhoto(max,q,limit,cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;shrink(f,max,q,limit,d=>d?cb(d):toast('Could not shrink that photo'))};i.click()}
 async function users(ids){await Promise.all([...new Set(ids)].map(async id=>{if(C.users[id])return;try{const s=await F().getDoc(F().doc(db(),'users',id));if(s.exists())C.users[id]=s.data()}catch{}}))}
 // ---------- lifecycle ----------
-function reset(){[G.unG,G.unS,G.unM,G.unA,G.unMail,G.unP].forEach(f=>{try{f&&f()}catch{}});G.unP=null;G.admin=false;G.banned=false;G.poll=null;G.myVote=null;Object.values(G.rqU).forEach(f=>{try{f()}catch{}});G.rqU={};G.reqs={};G.unG=G.unS=G.unM=G.unA=G.unMail=null;G.groups=[];G.sparks=[];G.ann=[];G.mail=[];G.gid=null;G.msgs=[];G.u=null;SV.open=false;paintMail()}
+function reset(){[G.unG,G.unS,G.unM,G.unA,G.unMail,G.unP].forEach(f=>{try{f&&f()}catch{}});G.unP=null;if(G.unSv){try{G.unSv()}catch{}G.unSv=null}C.saved=new Set();G.admin=false;G.banned=false;G.poll=null;G.myVote=null;Object.values(G.rqU).forEach(f=>{try{f()}catch{}});G.rqU={};G.reqs={};G.unG=G.unS=G.unM=G.unA=G.unMail=null;G.groups=[];G.sparks=[];G.ann=[];G.mail=[];G.gid=null;G.msgs=[];G.u=null;SV.open=false;paintMail()}
 function start(){G.u=C.user;
  G.unG=F().onSnapshot(F().query(F().collection(db(),'groups'),F().where('members','array-contains',me())),s=>{G.groups=s.docs.map(d=>({id:d.id,...d.data()}));G.groups.sort((a,b)=>X.ms(b.at)-X.ms(a.at));X.need(G.groups.flatMap(g=>g.members||[]));syncReq();paintMail();
   if(G.gid&&!cur()){closeG(true);toast('You are no longer in that group')}else{const sc=document.querySelector('[data-sub="gr"]');if(sc)sc.textContent='💬 Groups ('+G.groups.length+')';if(G.gid&&tab=='friends'&&!document.getElementById('gml')&&!C.chat)render();else{drawGList();drawGHead();drawGMsgs()}}},e=>toast(X.msg(e)));
@@ -39,6 +39,8 @@ function start(){G.u=C.user;
  F().getDoc(F().doc(db(),'bans',me())).then(s=>{G.banned=s.exists();if(G.banned)toast('Your account is suspended from posting')}).catch(()=>{});
  G.unP=F().onSnapshot(F().query(F().collection(db(),'polls'),F().orderBy('at','desc'),F().limit(10)),s=>{G.polls=s.docs.map(d=>({id:d.id,...d.data()}));const p=G.polls.find(x=>x.active)||null;const ch=!G.poll||!p||G.poll.id!=p.id;G.poll=p;
    if(ch&&p){G.myVote=null;F().getDoc(F().doc(db(),'polls',p.id,'votes',me())).then(v=>{G.myVote=v.exists()?v.data().v:null;drawPoll()}).catch(()=>drawPoll())}else drawPoll()},()=>{});
+ G.unSv=F().onSnapshot(F().collection(db(),'users',me(),'saved'),s=>{C.saved=new Set(s.docs.map(d=>d.id));loadSavedExtra();if(tab=='feed')X.drawPosts()},()=>{});
+ const pm=location.search.match(/[?&]post=([A-Za-z0-9]+)/);if(pm&&!G.dl){G.dl=true;setTimeout(()=>openPostById(pm[1]),500)}
  C.unsubs.push(()=>reset());cleanOld()}
 async function cleanOld(){try{const s=await F().getDocs(F().query(F().collection(db(),'sparks'),F().where('uid','==',me())));for(const d of s.docs){if(Date.now()-X.ms(d.data().at)>DAY+36e5)await F().deleteDoc(d.ref)}}catch{}}
 function ensure(){const on=!!(C.user&&C.me);if(!on){if(G.u)reset();return false}if(G.u!==C.user){reset();start()}return true}
@@ -129,7 +131,7 @@ function drawGMsgs(){const e=document.getElementById('gml'),g=cur();if(!e||!g)re
  e.innerHTML=G.msgs.length?G.msgs.map(x=>{const mine=x.from==m,r=rl(g,x.from);let body;
   if(x.deleted)body='<div class="b bot" style="max-width:100%;opacity:.7;font-style:italic">🚫 Message deleted</div>';
   else if(x.kind=='sticker')body=`<div style="font-size:56px;line-height:1.1">${esc(x.text)}</div>`;
-  else{const inner=(x.kind=='img'&&x.img?`<img src="${esc(x.img)}" alt="photo" data-zoom="${x.id}" style="max-width:100%;border-radius:12px;display:block;cursor:zoom-in">`:'')+(x.kind=='work'?`<div style="font-size:11px;font-weight:700;opacity:.8">📝 Shared work</div>`:'')+(x.text?`<div>${esc(x.text)}${x.edited?' <small style="opacity:.65">(edited)</small>':''}</div>`:'');
+  else{const inner=(x.kind=='img'&&x.img?`<img src="${esc(x.img)}" alt="photo" data-zoom="${x.id}" style="max-width:100%;border-radius:12px;display:block;cursor:zoom-in">`:'')+(x.kind=='work'?`<div style="font-size:11px;font-weight:700;opacity:.8">📝 Shared work</div>`:'')+(x.text?`<div>${C.lk(esc(x.text))}${x.edited?' <small style="opacity:.65">(edited)</small>':''}</div>`:'');
    body=`<div class="b ${mine?'me':'bot'}" style="max-width:100%${x.kind=='work'?';border-left:4px solid var(--gold)':''}">${inner}</div>`}
   const tools=!x.deleted&&(mine||adm)?`<div style="font-size:13px;text-align:${mine?'right':'left'}">${mine&&x.kind=='text'?`<span data-gedit="${x.id}" style="cursor:pointer;padding:4px">✏️</span>`:''}<span data-gdel="${x.id}" style="cursor:pointer;padding:4px">🗑️</span></div>`:'';
   return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:84%">${mine?'':`<div style="font-size:12px;margin:0 0 2px 4px;cursor:pointer" data-gvp="${x.from}"><b>${esc(uname(x.from))}</b>${r.title?` <span class="chip" style="padding:1px 7px;font-size:10px">${esc(r.title)}</span>`:''}${x.from==g.owner?' 👑':r.rank=='admin'?' 🛡️':''}</div>`}${body}${tools}</div>`}).join(''):'<div class="empty">Say hi 👋</div>';
@@ -241,6 +243,7 @@ function mailItems(){if(!(C.user&&C.me))return[];const m=me(),seen=DB.get(seenKe
  Object.keys(G.reqs).forEach(gid=>{const g=G.groups.find(x=>x.id==gid);(G.reqs[gid]||[]).forEach(q=>L.push({id:'q'+gid+q.id,tag:'👥 Group',icon:'🔔',title:'Join request',text:`${q.name||'Someone'} (@${q.handle||''}) wants to join ${g?g.name:'your group'}`,at:X.ms(q.at),unread:true,act:'req',gid,uid:q.id}))});
  C.fr.filter(f=>f.status=='pending'&&f.requester!=m).forEach(f=>L.push({id:'f'+f.id,tag:'🤝 Friends',icon:'🤝',title:'Friend request',text:`${(f.names&&f.names[f.requester])||'Someone'} wants to be your friend`,at:X.ms(f.at),unread:true,act:'fr'}));
  (C.posts||[]).filter(p=>p.uid==m&&(p.likeCount||0)>0).forEach(p=>L.push({id:'p'+p.id,tag:'❤️ Likes',icon:'❤️',title:`${p.likeCount} like${p.likeCount>1?'s':''} on your ${p.type||'post'}`,text:String(p.title||p.text||'').slice(0,80),at:X.ms(p.at),unread:(p.likeCount||0)>(ls[p.id]||0),lk:p.id,n:p.likeCount}));
+ (C.posts||[]).filter(p=>p.uid==m&&(p.commentCount||0)>0).forEach(p=>L.push({id:'c'+p.id,tag:'💬 Comments',icon:'💬',title:`${p.commentCount} comment${p.commentCount>1?'s':''} on your ${p.type||'post'}`,text:String(p.title||p.text||'').slice(0,80),at:X.ms(p.at),unread:(p.commentCount||0)>(ls['c'+p.id]||0),lk:'c'+p.id,n:p.commentCount}));
  liveSparks().filter(x=>x.uid==m&&((x.likedBy||[]).length||(x.viewers||[]).length)).forEach(x=>L.push({id:'s'+x.id,tag:'✨ Spark',icon:'✨',title:`Your spark: ${(x.viewers||[]).length} seen · ${(x.likedBy||[]).length} liked`,text:String(x.text||'Photo spark').slice(0,60),at:X.ms(x.at),unread:((x.likedBy||[]).length+(x.viewers||[]).length)>(ls[x.id]||0),lk:x.id,n:(x.likedBy||[]).length+(x.viewers||[]).length}));
  return L.sort((a,b)=>b.at-a.at)}
 function paintMail(){const b=document.getElementById('mailbadge');if(!b)return;const on=!!(C.user&&C.me);MT.style.display=on?'flex':'none';if(!on)return;const n=mailItems().filter(x=>x.unread).length;b.style.display=n?'block':'none';b.textContent=n>9?'9+':n}
@@ -256,7 +259,7 @@ function openMail(){if(!(C.user&&C.me))return;const items=mailItems();
  document.querySelectorAll('[data-mf]').forEach(b=>b.onclick=()=>{c();G.sub='fr';G.gid=null;go('friends')});
  document.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=()=>{const x=by(b.dataset.mdel);F().deleteDoc(F().doc(db(),'users',me(),'mail',x.mail.id)).catch(()=>{});c();setTimeout(openMail,250)});
  DB.set(seenKey(),Date.now());const ls=DB.get(likeKey(),{});items.forEach(x=>{if(x.lk)ls[x.lk]=x.n});DB.set(likeKey(),ls);paintMail()}
-setInterval(()=>{ensure();paintMail()},2000);
+setInterval(()=>{ensure();paintMail()},800);
 
 // ---------- level effects + profile card ----------
 const FXCSS=`.fxw{position:relative;flex:none}.fxw .rg{position:absolute;inset:0;border-radius:50%;z-index:0}.fxw .fi{position:absolute;inset:5px;z-index:2}
@@ -299,6 +302,58 @@ async function profileCard(uid){let u=C.users[uid];if(!u){try{const s=await F().
  if(b('pcg'))b('pcg').onclick=()=>{c();const m=X.modal(`<h3>👥 Add ${esc(u.name)} to…</h3><div style="max-height:44vh;overflow:auto">${groupsToInvite.map(x=>`<div class="item" style="align-items:center"><div style="display:flex;gap:10px;align-items:center">${gicon(x,38)}<b>${esc(x.name)}</b></div><button class="btn" data-ag="${x.id}">Add</button></div>`).join('')}</div><div class="row"><button class="btn s" id="agx">Done</button></div>`);$('#agx').onclick=m;document.querySelectorAll('[data-ag]').forEach(k=>k.onclick=async()=>{k.disabled=true;try{await addMember(k.dataset.ag,uid);k.textContent='Added ✓'}catch(e){k.disabled=false;toast(X.msg(e))}})}}
 C.pc=profileCard;
 
+
+// ---------- like / comment / save / share ----------
+const BTNCSS=`
+.btn{border-radius:999px!important;padding:11px 18px;position:relative;overflow:hidden;box-shadow:0 3px 0 color-mix(in srgb,var(--gold) 55%,#2b1d00 30%),0 8px 16px color-mix(in srgb,var(--gold) 25%,transparent);transition:transform .12s,box-shadow .12s,filter .2s;-webkit-tap-highlight-color:transparent}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 color-mix(in srgb,var(--gold) 55%,#2b1d00 30%),0 3px 8px color-mix(in srgb,var(--gold) 20%,transparent)}
+.btn::after{content:'';position:absolute;top:0;left:-70%;width:45%;height:100%;background:linear-gradient(100deg,transparent,#ffffff55,transparent);transform:skewX(-20deg);animation:btnsh 5s ease-in-out infinite;pointer-events:none}
+@keyframes btnsh{0%,70%{left:-70%}100%{left:140%}}
+.btn.s{box-shadow:0 2px 0 var(--line);border:1.5px solid var(--line)}.btn.s::after{display:none}.btn.s:active{box-shadow:none}
+.btn.d{box-shadow:0 2px 0 #e7c4b8}.btn.d::after{display:none}
+.btn:disabled{opacity:.55;filter:grayscale(.3);box-shadow:none}.btn:disabled::after{display:none}
+.chip{border:1.5px solid var(--line)}.chips .chip{padding:6px 13px;border-radius:999px;transition:transform .12s,background .2s}.chips .chip:active{transform:scale(.94)}
+nav button{border-radius:999px!important;transition:transform .12s,box-shadow .2s}nav button:active{transform:scale(.94)}nav button.on{animation:navpop .35s ease}
+@keyframes navpop{50%{transform:scale(1.08)}}
+.pbar{display:flex;gap:6px;margin-top:10px}
+.act{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;position:relative;padding:9px 4px;border-radius:999px;border:1.5px solid var(--line);background:var(--card);color:var(--deep);font:700 13px Quicksand,sans-serif;cursor:pointer;transition:transform .12s,background .2s,border-color .2s;-webkit-tap-highlight-color:transparent}
+.act:active{transform:scale(.93)}
+.act .ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}.act .ic .sp{stroke:var(--gold)}
+.act[data-like].on{background:linear-gradient(135deg,#ffe3ee,#fff1d6);border-color:#f2a7c3;color:#d6336c}.act[data-like].on .ic path:first-child{fill:#e84c88;stroke:#d6336c}
+.act[data-sv].on{background:linear-gradient(135deg,#fff3c4,#ffe39a);border-color:var(--gold);color:#8a6d14}.act[data-sv].on .ic path:first-child{fill:var(--gold);stroke:#8a6d14}
+.act .bst{position:absolute;left:50%;top:50%;font-style:normal;font-size:12px;pointer-events:none;animation:bstf .7s ease-out forwards}
+@keyframes bstf{0%{transform:translate(-50%,-50%) rotate(var(--a)) translateY(0);opacity:1}100%{transform:translate(-50%,-50%) rotate(var(--a)) translateY(-34px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.btn::after,nav button.on,.act .bst{animation:none!important}}`;
+const bst=document.createElement('style');bst.textContent=BTNCSS;document.head.appendChild(bst);
+async function loadSavedExtra(){const have=new Set([...C.posts,...(C.extra||[])].map(p=>p.id));C.extra=C.extra||[];let add=false;
+ for(const id of [...(C.saved||[])].slice(0,40)){if(have.has(id))continue;try{const s=await F().getDoc(F().doc(db(),'posts',id));if(s.exists()){C.extra.push({id,...s.data()});add=true;X.need([s.data().uid])}}catch{}}if(add&&tab=='feed')X.drawPosts()}
+C.toggleSave=async id=>{if(!(C.user&&C.me))return;const has=C.saved&&C.saved.has(id);try{if(has){await F().deleteDoc(F().doc(db(),'users',me(),'saved',id));toast('Removed from Saved')}else{await F().setDoc(F().doc(db(),'users',me(),'saved',id),{at:F().serverTimestamp()});toast('Saved 🔖')}}catch(e){toast(X.msg(e))}};
+// comments
+C.openComments=id=>{const p=X.findPost(id);if(!p)return;let un=null,list=[];
+ const c=X.modal(`<h3>💬 Comments</h3><div id="cml" style="max-height:48vh;overflow:auto"></div><div class="row" style="flex-wrap:nowrap"><input id="cmi" maxlength="300" placeholder="Write a comment…"><button class="btn" id="cms">Send</button></div><div class="row"><button class="btn s" id="cmx">Close</button></div>`,()=>{if(un)un()});
+ const draw=()=>{const e=$('#cml');if(!e)return;e.innerHTML=list.length?list.map(x=>`<div class="item" style="align-items:flex-start"><div style="display:flex;gap:10px;min-width:0;flex:1"><span data-cvp="${x.uid}" style="cursor:pointer">${X.av(x.uid,x.name,34)}</span><div style="min-width:0"><div><b style="font-size:13px">${esc(X.disp(x.uid,x.name))}</b> <span style="font-size:11px;color:var(--mute)">${X.ago(X.ms(x.at))}</span></div><div style="font-size:14px;word-break:break-word">${esc(x.text)}</div></div></div>${x.uid==me()||p.uid==me()?`<span data-cdel="${x.id}" style="cursor:pointer;padding:4px;color:var(--mute)">🗑️</span>`:''}</div>`).join(''):'<div class="empty" style="padding:16px 0">No comments yet. Start the conversation 💬</div>';
+  e.scrollTop=e.scrollHeight;e.querySelectorAll('[data-cvp]').forEach(b=>b.onclick=()=>{c();X.viewProfile(b.dataset.cvp)});
+  e.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{try{const bt=F().writeBatch(db());bt.delete(F().doc(db(),'posts',id,'comments',b.dataset.cdel));bt.update(F().doc(db(),'posts',id),{commentCount:F().increment(-1)});await bt.commit()}catch(e2){toast(X.msg(e2))}})};
+ un=F().onSnapshot(F().query(F().collection(db(),'posts',id,'comments'),F().orderBy('at','asc'),F().limitToLast(60)),s=>{list=s.docs.map(d=>({id:d.id,...d.data()}));X.need(list.map(x=>x.uid));draw()},e=>toast(X.msg(e)));
+ $('#cmx').onclick=c;
+ const send=async()=>{const t=$('#cmi').value.trim();if(!t)return;if(G.banned)return toast('Your account is suspended from posting');$('#cmi').value='';
+  try{const bt=F().writeBatch(db());bt.set(F().doc(F().collection(db(),'posts',id,'comments')),{uid:me(),name:C.me.name,handle:C.me.handle,text:t.slice(0,300),at:F().serverTimestamp()});bt.update(F().doc(db(),'posts',id),{commentCount:F().increment(1)});await bt.commit();award(3,'Commented 💬')}catch(e){toast(X.msg(e))}};
+ $('#cms').onclick=send;$('#cmi').onkeydown=e=>e.key=='Enter'&&send()};
+// share
+const postLink=id=>location.origin+location.pathname+'?post='+id;
+C.sharePost=id=>{const p=X.findPost(id);if(!p)return;const frs=C.fr.filter(f=>f.status=='accepted'),grs=G.groups.filter(x=>!x.adminOnly||isAdmin(x,me()));
+ const snip=String(p.text||'Photo post').slice(0,90);const txt=`📌 ${p.name||'Someone'} on Studio: “${snip}${String(p.text||'').length>90?'…':''}”\n${postLink(id)}`;
+ const row=(k,i,t,s2)=>`<label style="display:flex;gap:10px;align-items:center;padding:7px 0"><input type="checkbox" data-sk="${k}" style="width:20px;height:20px;flex:none">${i}<span style="min-width:0"><b style="font-size:14px">${esc(t)}</b>${s2?`<div style="font-size:11px;color:var(--mute)">${s2}</div>`:''}</span></label>`;
+ const c=X.modal(`<h3>📤 Share with friends</h3><div style="max-height:40vh;overflow:auto">${frs.length||grs.length?(frs.length?'<div style="font-size:12px;font-weight:700;color:var(--mute)">FRIENDS</div>'+frs.map(f=>{const u=X.other(f);return row('f:'+f.id,X.av(u,X.disp(u),32),X.disp(u),'')}).join(''):'')+(grs.length?'<div style="font-size:12px;font-weight:700;color:var(--mute);margin-top:6px">GROUPS</div>'+grs.map(x=>row('g:'+x.id,gicon(x,32),x.name,(x.members||[]).length+' members')).join(''):''):'<div class="empty">Add a friend first to share with them</div>'}</div>
+ <div class="row"><button class="btn" id="shs">Send</button><button class="btn s" id="shl">🔗 Copy link</button><button class="btn s" id="shm">⋯ More</button><button class="btn s" id="shx">Close</button></div>`);
+ $('#shx').onclick=c;
+ $('#shl').onclick=async()=>{try{await navigator.clipboard.writeText(postLink(id));toast('Link copied 🔗')}catch{toast(postLink(id))}};
+ $('#shm').onclick=async()=>{if(navigator.share){try{await navigator.share({title:'Studio',text:txt})}catch{}}else{try{await navigator.clipboard.writeText(txt);toast('Copied')}catch{toast('Sharing is not supported here')}}};
+ $('#shs').onclick=async()=>{const ks=[...document.querySelectorAll('[data-sk]:checked')].map(x=>x.dataset.sk);if(!ks.length)return toast('Pick who to send it to');if(G.banned)return toast('Your account is suspended from posting');$('#shs').disabled=true;let ok=0;
+  for(const k of ks){try{if(k.startsWith('f:'))await F().addDoc(F().collection(db(),'friendships',k.slice(2),'messages'),{from:me(),text:txt.slice(0,1000),at:F().serverTimestamp()});else await F().addDoc(F().collection(db(),'groups',k.slice(2),'messages'),{from:me(),kind:'text',text:txt.slice(0,1000),at:F().serverTimestamp()});ok++}catch{}}
+  c();toast(ok?`Sent to ${ok} chat${ok>1?'s':''} ✅`:'Could not send');if(ok)award(3,'Shared a post 📤')}};
+async function openPostById(id){try{const s=await F().getDoc(F().doc(db(),'posts',id));history.replaceState(null,'',location.pathname);if(!s.exists())return toast('That post is no longer available');const p={id,...s.data()};C.extra=C.extra||[];if(!C.extra.some(x=>x.id==id))C.extra.push(p);X.need([p.uid]);await sleep(300);
+  const c=X.modal(`<div id="dlp">${X.postHtml(p)}</div><div class="row"><button class="btn s" id="dlx">Close</button></div>`);$('#dlx').onclick=c;X.bindPosts(document.getElementById('dlp'))}catch{}}
 // ---------- post photo + cards to feed ----------
 const PIC_MAX=720,PIC_LIM=90000;
 function paintPostPic(){const e=document.getElementById('ppv');if(!e)return;e.innerHTML=C.pimg?`<span style="display:inline-flex;gap:6px;align-items:center"><img src="${C.pimg}" alt="" style="width:44px;height:44px;border-radius:10px;object-fit:cover"><span id="pprm" style="cursor:pointer;color:var(--danger)">✕</span></span>`:'';const r=document.getElementById('pprm');if(r)r.onclick=()=>{C.pimg=null;paintPostPic()}}
