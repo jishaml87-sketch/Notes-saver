@@ -118,7 +118,7 @@ h.insertAdjacentHTML('afterend','<div id="gs" style="position:relative;margin-to
 const i=document.getElementById('gsi');i.oninput=gsInput;i.onfocus=gsDraw;
 document.addEventListener('click',e=>{const g=document.getElementById('gs');const p=document.getElementById('gsr');if(g&&p&&!g.contains(e.target)&&!(document.getElementById('ov')||{contains:()=>false}).contains(e.target))p.style.display='none'})}
 // ---- profile viewer / editors
-async function viewProfile(uid){let u=C.users[uid];if(!u){try{const s=await F.getDoc(F.doc(C.db,'users',uid));if(!s.exists())return;u=C.users[uid]=s.data()}catch{return}}
+async function viewProfile(uid){if(C.pc)return C.pc(uid);let u=C.users[uid];if(!u){try{const s=await F.getDoc(F.doc(C.db,'users',uid));if(!s.exists())return;u=C.users[uid]=s.data()}catch{return}}
 const i=lvl(u.xp||0),rel=C.user&&uid!=C.user.uid?relation(uid):'me';
 const c=modal(`${coverHtml(u.cover,120)}<div id="pvav" style="margin:-34px 0 0 14px;width:68px;cursor:zoom-in">${av(uid,u.name,68)}</div><div style="padding:6px 4px"><h3 style="margin:6px 0 0">${esc(u.name)}</h3><div style="color:var(--mute);font-size:13px">@${esc(u.handle)} · ${LEVELS[i][1]} Lv ${i+1} ${LEVELS[i][2]} · ${u.xp||0} XP</div><p style="font-size:14px">${esc(u.bio||'')}</p></div><div class="row">${rel=='none'?'<button class="btn" id="pvadd">Add friend</button>':rel=='me'?'<button class="btn s" id="pvedit">Edit cover</button>':''}<button class="btn s" id="pvx">Close</button></div>`);
 $('#pvx').onclick=c;$('#pvav').onclick=()=>{if(!u.avatar)return toast('No photo yet');c();const z=modal(`<img src="${esc(u.avatar)}" alt="" style="width:100%;border-radius:18px;display:block"><div style="text-align:center;margin-top:8px;font-weight:700">${esc(u.name)}</div><div class="row"><button class="btn s" id="pzx">Close</button></div>`);$('#pzx').onclick=z};const a=$('#pvadd');if(a)a.onclick=async()=>{await sendReq(uid);c()};const ed=$('#pvedit');if(ed)ed.onclick=()=>{c();editCover()}}
@@ -185,7 +185,7 @@ if(tab=='more'){const g=id=>document.getElementById(id);if(g('cso'))g('cso').onc
 const _bind=bind;bind=function(){_bind();cbind()};
 const _award=award;award=function(n,w){const r=_award(n,w);syncXp();return r};
 const _more=V.more;V.more=function(){const on=ok&&C.user&&C.me;return _more()+`<div class="card"><b>🌍 Community account</b><p style="color:var(--mute);font-size:13px">${!ok?'Not set up yet (see SETUP.md).':on?`Signed in as <b>@${esc(C.me.handle)}</b>`:'Not signed in. Open the Feed tab to sign in.'}</p><div class="row"><button class="btn s" id="crl">📜 Rules</button>${on?'<button class="btn s" id="cso">Sign out</button>':''}</div></div>`};
-C.X={changePhoto,editProfile,editCover,showRules,coverHtml,F:()=>F,msg,av,viewProfile,disp,uName,uHandle,COVERS,STICKERS,ms,ago,other,need,modal,resize};
+C.X={openChat,setNick,sendReq,changePhoto,editProfile,editCover,showRules,coverHtml,F:()=>F,msg,av,viewProfile,disp,uName,uHandle,COVERS,STICKERS,ms,ago,other,need,modal,resize};
 TABS.splice(1,0,['feed','🌍 Feed'],['friends','👥 Friends'],['sunday','🏆 Sunday']);
 renderNav();
 init();
