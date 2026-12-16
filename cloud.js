@@ -3,7 +3,7 @@
 const cfg=window.FIREBASE_CONFIG||{};
 const ok=!!(cfg.apiKey&&!/^PASTE/.test(cfg.apiKey));
 const NAME_DAYS=12,HANDLE_DAYS=30,SUN_FROM=6,SUN_TO=20;
-const C=window.C={ok,ready:false,user:null,me:null,posts:[],fr:[],users:{},mode:'in',chat:null,msgs:[],filter:'All',unsubs:[],err:'',blocked:DB.get('blocked',[]),lb:null,res:[]};
+const C=window.C={ok,ready:false,user:null,me:null,posts:[],fr:[],users:{},mode:'in',chat:null,msgs:[],filter:'All',unsubs:[],err:'',blocked:DB.get('blocked',[]),lb:null,res:[],nicks:{},gres:[]};
 let F={};
 const BASE=window.FIREBASE_BASE||'https://www.gstatic.com/firebasejs/13.5.1/';
 const ERR={'auth/invalid-credential':'Wrong email or password','auth/wrong-password':'Wrong email or password','auth/user-not-found':'No account with that email','auth/email-already-in-use':'That email already has an account','auth/weak-password':'Password needs 6+ characters','auth/invalid-email':'Enter a valid email','auth/network-request-failed':'No internet connection','auth/too-many-requests':'Too many tries, wait a bit','permission-denied':'Not allowed right now (check the rules)'};
@@ -14,6 +14,8 @@ const pidOf=(a,b)=>[a,b].sort().join('_');
 const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase()||'?');
 const other=f=>f.users.find(x=>x!==(C.user&&C.user.uid));
 const uName=(uid,fb)=>(C.users[uid]&&C.users[uid].name)||fb||'User';
+const nick=uid=>(C.nicks&&C.nicks[uid])||'';
+const disp=(uid,fb)=>nick(uid)||uName(uid,fb);
 const uHandle=(uid,fb)=>(C.users[uid]&&C.users[uid].handle)||fb||'';
 function av(uid,name,sz){const u=C.users[uid];return `<div style="width:${sz}px;height:${sz}px;border-radius:50%;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--soft);border:2px solid var(--gold);font-weight:700;color:var(--deep)">${u&&u.avatar?`<img src="${esc(u.avatar)}" style="width:100%;height:100%;object-fit:cover">`:initial(name)}</div>`}
 const COVERS=[['Sunrise','#FFE29F,#FFA99F'],['Ocean','#89F7FE,#66A6FF'],['Forest','#C1E1C1,#5D9C59'],['Lavender','#E0C3FC,#8EC5FC'],['Rose','#FBC2EB,#A6C1EE'],['Night','#2C3E50,#4CA1AF'],['Gold','#F6E27A,#C9A227'],['Peach','#FFDDD2,#F4A261']];
@@ -31,11 +33,12 @@ const app=F.initializeApp(cfg);C.auth=F.getAuth(app);C.db=F.getFirestore(app);C.
 function stop(){C.unsubs.forEach(u=>{try{u()}catch{}});C.unsubs=[]}
 async function onAuth(u){stop();C.user=u;C.me=null;C.posts=[];C.fr=[];C.chat=null;C.lb=null;
 if(u){try{const s=await F.getDoc(F.doc(C.db,'users',u.uid));if(s.exists()){C.me=s.data();C.users[u.uid]=C.me}}catch(e){C.err=msg(e)}
-if(C.me){listen();syncXp()}}
+try{const ps=await F.getDoc(F.doc(C.db,'private',u.uid));C.nicks=ps.exists()?(ps.data().nicks||{}):{}}catch{C.nicks={}}
+if(C.me){listen();syncXp()}}else C.nicks={};
 redraw()}
 function listen(){const uid=C.user.uid;
 C.unsubs.push(F.onSnapshot(F.query(F.collection(C.db,'posts'),F.orderBy('at','desc'),F.limit(60)),s=>{C.posts=s.docs.map(d=>({id:d.id,...d.data()}));need(C.posts.map(p=>p.uid));drawPosts()},e=>{C.err=msg(e);drawPosts()}));
-C.unsubs.push(F.onSnapshot(F.query(F.collection(C.db,'friendships'),F.where('users','array-contains',uid)),s=>{C.fr=s.docs.map(d=>({id:d.id,...d.data()}));need(C.fr.map(other));drawFriends();drawResults()},e=>{C.err=msg(e);drawFriends()}))}
+C.unsubs.push(F.onSnapshot(F.query(F.collection(C.db,'friendships'),F.where('users','array-contains',uid)),s=>{C.fr=s.docs.map(d=>({id:d.id,...d.data()}));need(C.fr.map(other));drawFriends();drawResults();const gp=document.getElementById('gsr');if(gp&&gp.style.display=='block')gsDraw()},e=>{C.err=msg(e);drawFriends()}))}
 function need(ids){[...new Set(ids)].forEach(async id=>{if(!id||id in C.users)return;C.users[id]=null;try{const s=await F.getDoc(F.doc(C.db,'users',id));if(s.exists()){C.users[id]=s.data();drawPosts();drawFriends();drawResults()}}catch{}})}
 function redraw(){if(['feed','friends','sunday','more'].includes(tab))render()}
 let xt;function syncXp(){clearTimeout(xt);xt=setTimeout(async()=>{if(!C.user||!C.me)return;if(xp>(C.me.xp||0)){try{await F.updateDoc(F.doc(C.db,'users',C.user.uid),{xp});C.me.xp=xp}catch{}}},3000)}
@@ -50,7 +53,7 @@ ${up?`<input id="ah" placeholder="Choose a username (letters, numbers, _)" style
 ${up?'':'<p><a href="#" id="afg" style="color:var(--mute);font-size:13px">Forgot password?</a></p>'}</div>`}
 function gateHtml(){if(!ok)return setup();if(C.err&&!C.ready)return `<div class="card">⚠️ ${esc(C.err)}</div>`;if(!C.ready)return '<div class="card empty">Connecting…</div>';if(!C.user)return authCard();if(!C.me)return '<div class="card empty">Loading your profile…</div>';return ''}
 function postHtml(p){const mine=C.user&&p.uid==C.user.uid,liked=C.user&&(p.likedBy||[]).includes(C.user.uid);const ty={quote:'💬 Quote',poem:'🪶 Poem',book:'📖 Book'}[p.type]||p.type;
-return `<div class="item" style="display:block"><div style="display:flex;gap:10px;align-items:center"><span data-vp="${p.uid}" style="cursor:pointer">${av(p.uid,uName(p.uid,p.name),40)}</span><div style="flex:1"><b>${esc(uName(p.uid,p.name))}</b> <span style="color:var(--mute);font-size:12px">@${esc(uHandle(p.uid,p.handle))} · ${ago(ms(p.at))}</span></div><span class="chip">${ty}</span></div>
+return `<div class="item" style="display:block"><div style="display:flex;gap:10px;align-items:center"><span data-vp="${p.uid}" style="cursor:pointer">${av(p.uid,uName(p.uid,p.name),40)}</span><div style="flex:1"><b>${esc(disp(p.uid,p.name))}</b> <span style="color:var(--mute);font-size:12px">@${esc(uHandle(p.uid,p.handle))} · ${ago(ms(p.at))}</span></div><span class="chip">${ty}</span></div>
 ${p.title?`<div class="t" style="margin-top:10px;font-family:'Playfair Display',serif;font-size:18px">${esc(p.title)}</div>`:''}<div style="white-space:pre-wrap;margin:8px 0;${p.type!='book'?'font-style:italic':''}">${esc(p.text)}</div>${p.author?`<div style="color:var(--mute)">— ${esc(p.author)}</div>`:''}
 <div class="row"><button class="btn s" data-like="${p.id}">${liked?'❤️':'🤍'} ${p.likeCount||0}</button>${mine?`<button class="btn s" data-delp="${p.id}">🗑️</button>`:`<button class="btn s" data-rep="${p.id}">⚑ Report</button><button class="btn s" data-blk="${p.uid}">Block</button>`}</div></div>`}
 function visiblePosts(){const fr=new Set(C.fr.filter(f=>f.status=='accepted').map(other));let l=C.posts.filter(p=>!C.blocked.includes(p.uid));if(C.filter=='Friends')l=l.filter(p=>fr.has(p.uid));if(C.filter=='Mine')l=l.filter(p=>p.uid==C.user.uid);return l}
@@ -68,21 +71,21 @@ return `<div class="card"><div class="chips">${[['quote','💬 Quote'],['poem','
 <div class="chips">${['All','Friends','Mine'].map(f=>`<span class="chip ${C.filter==f?'on':''}" data-f="${f}">${f}</span>`).join('')}</div><div class="card" id="plist"></div>`};
 // ---- friends
 function relation(uid){const f=C.fr.find(x=>x.id==pidOf(C.user.uid,uid));return f?(f.status=='accepted'?'friend':f.requester==C.user.uid?'sent':'incoming'):'none'}
-function drawResults(){const e=document.getElementById('fres');if(!e)return;e.innerHTML=C.res.map(u=>{const r=relation(u.uid);return `<div class="item" style="align-items:center"><div style="display:flex;gap:10px;align-items:center;flex:1;cursor:pointer" data-vp="${u.uid}">${av(u.uid,u.name,40)}<div><b>${esc(u.name)}</b><div style="color:var(--mute);font-size:12px">@${esc(u.handle)}</div></div></div>${r=='none'?`<button class="btn" data-add="${u.uid}">Add</button>`:`<span class="chip">${{friend:'Friends ✓',sent:'Pending',incoming:'Wants to add you'}[r]}</span>`}</div>`}).join('');
-e.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>sendReq(b.dataset.add));e.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>viewProfile(b.dataset.vp))}
+function drawResults(){const e=document.getElementById('fres');if(!e)return;e.innerHTML=C.res.map(u=>{const r=relation(u.uid);return `<div class="item" style="align-items:center"><div style="display:flex;gap:10px;align-items:center;flex:1;cursor:pointer" data-vp="${u.uid}">${av(u.uid,u.name,40)}<div><b>${esc(disp(u.uid,u.name))}</b><div style="color:var(--mute);font-size:12px">@${esc(u.handle)}</div></div></div>${resBtn(u,r)}</div>`}).join('');
+bindRes(e)}
 let st;function liveSearch(q){clearTimeout(st);q=q.trim().toLowerCase().replace(/^@/,'');if(q.length<2){C.res=[];drawResults();return}
 st=setTimeout(async()=>{try{const s=await F.getDocs(F.query(F.collection(C.db,'users'),F.where('handle','>=',q),F.where('handle','<=',q+'\uf8ff'),F.limit(8)));C.res=s.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.uid!=C.user.uid);C.res.forEach(u=>C.users[u.uid]=u);drawResults();if(!C.res.length&&document.getElementById('fres'))document.getElementById('fres').innerHTML='<div class="empty" style="padding:10px">No one found</div>'}catch(e){toast(msg(e))}},300)}
 function drawFriends(){const e=document.getElementById('flist');if(!e||C.chat)return;const me=C.user.uid;
 const acc=C.fr.filter(f=>f.status=='accepted'),inc=C.fr.filter(f=>f.status=='pending'&&f.requester!=me),out=C.fr.filter(f=>f.status=='pending'&&f.requester==me);
-const nm=f=>uName(other(f),f.names&&f.names[other(f)]),hd=f=>uHandle(other(f),f.handles&&f.handles[other(f)]);
-const row=(f,btns)=>`<div class="item" style="align-items:center"><div style="display:flex;gap:10px;align-items:center;flex:1;cursor:pointer" data-vp="${other(f)}">${av(other(f),nm(f),42)}<div><b>${esc(nm(f))}</b><div style="color:var(--mute);font-size:12px">@${esc(hd(f))}</div></div></div><div class="row" style="margin:0">${btns}</div></div>`;
+const nm=f=>disp(other(f),f.names&&f.names[other(f)]),real=f=>nick(other(f))?' · '+uName(other(f),f.names&&f.names[other(f)]):'',hd=f=>uHandle(other(f),f.handles&&f.handles[other(f)]);
+const row=(f,btns)=>`<div class="item" style="align-items:center"><div style="display:flex;gap:10px;align-items:center;flex:1;cursor:pointer" data-vp="${other(f)}">${av(other(f),nm(f),42)}<div><b>${esc(nm(f))}</b><div style="color:var(--mute);font-size:12px">@${esc(hd(f))}${esc(real(f))}</div></div></div><div class="row" style="margin:0">${btns}</div></div>`;
 e.innerHTML=(inc.length?`<b>Requests (${inc.length})</b>${inc.map(f=>row(f,`<button class="btn" data-acc="${f.id}">Accept</button><button class="btn s" data-del="${f.id}">✕</button>`)).join('')}`:'')+
-`<b style="display:block;margin-top:6px">Friends (${acc.length})</b>`+(acc.length?acc.map(f=>row(f,`<button class="btn" data-chat="${f.id}">💬 Chat</button><button class="btn s" data-del="${f.id}">✕</button>`)).join(''):'<div class="empty">No friends yet. Search a username above.</div>')+
+`<b style="display:block;margin-top:6px">Friends (${acc.length})</b>`+(acc.length?acc.map(f=>row(f,`<button class="btn" data-chat="${f.id}">💬 Chat</button><button class="btn s" data-nick="${other(f)}" title="Nickname">🏷️</button><button class="btn s" data-del="${f.id}">✕</button>`)).join(''):'<div class="empty">No friends yet. Search a username above.</div>')+
 (out.length?`<b style="display:block;margin-top:6px">Sent</b>${out.map(f=>row(f,`<span class="chip">Pending</span><button class="btn s" data-del="${f.id}">Cancel</button>`)).join('')}`:'');
 e.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>viewProfile(b.dataset.vp));
 e.querySelectorAll('[data-acc]').forEach(b=>b.onclick=async()=>{try{await F.updateDoc(F.doc(C.db,'friendships',b.dataset.acc),{status:'accepted'});award(10,'New friend 🤝')}catch(x){toast(msg(x))}});
 e.querySelectorAll('[data-del]').forEach(b=>b.onclick=async()=>{if(await dialog({title:'Remove?',ok:'Remove',cancel:1}))try{await F.deleteDoc(F.doc(C.db,'friendships',b.dataset.del))}catch(x){toast(msg(x))}});
-e.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>openChat(C.fr.find(f=>f.id==b.dataset.chat)))}
+e.querySelectorAll('[data-chat]').forEach(b=>b.onclick=()=>openChat(C.fr.find(f=>f.id==b.dataset.chat)));e.querySelectorAll('[data-nick]').forEach(b=>b.onclick=()=>setNick(b.dataset.nick))}
 function openChat(f){C.chat={pid:f.id,uid:other(f)};C.msgs=[];
 C.msgUnsub=F.onSnapshot(F.query(F.collection(C.db,'friendships',f.id,'messages'),F.orderBy('at','asc'),F.limitToLast(100)),s=>{C.msgs=s.docs.map(d=>({id:d.id,...d.data()}));drawMsgs()},e=>toast(msg(e)));render()}
 function closeChat(){if(C.msgUnsub){C.msgUnsub();C.msgUnsub=null}C.chat=null;render()}
@@ -93,8 +96,27 @@ e.scrollTop=e.scrollHeight;
 e.querySelectorAll('[data-medit]').forEach(b=>b.onclick=async()=>{const m=C.msgs.find(x=>x.id==b.dataset.medit);const v=await dialog({title:'Edit message',input:1,value:m.text,ok:'Save',cancel:1});if(v===null||!v.trim()||v.trim()==m.text)return;try{await F.updateDoc(F.doc(C.db,'friendships',C.chat.pid,'messages',m.id),{text:v.trim().slice(0,1000),edited:true})}catch(x){toast(msg(x))}});
 e.querySelectorAll('[data-mdel]').forEach(b=>b.onclick=async()=>{if(!await dialog({title:'Delete message?',text:'It will show as deleted for both of you.',ok:'Delete',cancel:1}))return;try{await F.updateDoc(F.doc(C.db,'friendships',C.chat.pid,'messages',b.dataset.mdel),{text:'',deleted:true})}catch(x){toast(msg(x))}})}
 V.friends=function(){const g=gateHtml();if(g)return g;
-if(C.chat)return `<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><button class="btn s" id="cback">‹</button>${av(C.chat.uid,uName(C.chat.uid),38)}<b>${esc(uName(C.chat.uid))}</b></div><div class="chat" id="mlist" style="max-height:52vh"></div><div class="row" style="flex-wrap:nowrap"><input id="mi" placeholder="Message" maxlength="1000"><button class="btn" id="ms">Send</button></div></div>`;
+if(C.chat)return `<div class="card"><div style="display:flex;gap:10px;align-items:center;margin-bottom:10px"><button class="btn s" id="cback">‹</button>${av(C.chat.uid,uName(C.chat.uid),38)}<div style="flex:1;cursor:pointer" id="cname"><b>${esc(disp(C.chat.uid))}</b><div style="color:var(--mute);font-size:11px">🔒 Private chat · 🏷️ ${nick(C.chat.uid)?'change nickname':'set nickname'}</div></div></div><div class="chat" id="mlist" style="max-height:52vh"></div><div class="row" style="flex-wrap:nowrap"><input id="mi" placeholder="Message" maxlength="1000"><button class="btn" id="ms">Send</button></div></div>`;
 return `<div class="card"><input id="fh" placeholder="🔍 Find friends by @username" autocomplete="off"><div id="fres"></div><p style="color:var(--mute);font-size:12px;margin:8px 0 0">Your username: <b>@${esc(C.me.handle)}</b></p></div><div class="card" id="flist"></div>`};
+
+function resBtn(u,r){return r=='none'?`<button class="btn" data-add="${u.uid}">Add</button>`:r=='friend'?`<button class="btn" data-gchat="${u.uid}">💬 Chat</button>`:`<span class="chip">${{sent:'Pending',incoming:'Wants to add you'}[r]}</span>`}
+function bindRes(e){e.querySelectorAll('[data-add]').forEach(b=>b.onclick=()=>sendReq(b.dataset.add));e.querySelectorAll('[data-vp]').forEach(b=>b.onclick=()=>{viewProfile(b.dataset.vp)});e.querySelectorAll('[data-gchat]').forEach(b=>b.onclick=()=>{const f=C.fr.find(x=>x.id==pidOf(C.user.uid,b.dataset.gchat));if(!f)return;const p=document.getElementById('gsr');if(p)p.style.display='none';if(tab!='friends'){go('friends')}openChat(f)})}
+async function setNick(uid){const v=await dialog({title:'Nickname for '+uName(uid),text:'Only you can see it. Leave empty to remove.',input:1,value:nick(uid),ok:'Save',cancel:1});if(v===null)return;const n=v.trim().slice(0,30);if(n)C.nicks[uid]=n;else delete C.nicks[uid];
+try{await F.setDoc(F.doc(C.db,'private',C.user.uid),{nicks:C.nicks});toast(n?'Nickname saved 🏷️':'Nickname removed');if(C.chat)render();else{drawFriends();drawResults()}}catch(x){toast(msg(x))}}
+// ---- global search bar
+function gsDraw(){const p=document.getElementById('gsr');if(!p)return;p.style.display='block';
+if(!ok){p.innerHTML='<div style="padding:12px;font-size:13px">🌍 Community isn\'t switched on yet. See <b>SETUP.md</b> to turn it on.</div>';return}
+if(!C.ready){p.innerHTML='<div style="padding:12px;font-size:13px">Connecting…</div>';return}
+if(!C.user||!C.me){p.innerHTML='<div style="padding:12px;font-size:13px">Sign in to find friends. <button class="btn" id="gsin" style="padding:6px 12px">Sign in</button></div>';const b=document.getElementById('gsin');if(b)b.onclick=()=>{p.style.display='none';C.mode='in';go('feed')};return}
+const q=document.getElementById('gsi').value.trim();
+if(q.replace(/^@/,'').length<2){p.innerHTML='<div style="padding:12px;font-size:13px;color:var(--mute)">Type at least 2 letters of a username</div>';return}
+p.innerHTML=C.gres.length?C.gres.map(u=>{const r=relation(u.uid);return `<div class="item" style="align-items:center;padding:8px 12px"><div style="display:flex;gap:10px;align-items:center;flex:1;cursor:pointer" data-vp="${u.uid}">${av(u.uid,u.name,36)}<div><b>${esc(disp(u.uid,u.name))}</b><div style="color:var(--mute);font-size:12px">@${esc(u.handle)}</div></div></div>${resBtn(u,r)}</div>`}).join(''):'<div style="padding:12px;font-size:13px;color:var(--mute)">No one found</div>';bindRes(p)}
+let gt;function gsInput(){clearTimeout(gt);const q=document.getElementById('gsi').value.trim().toLowerCase().replace(/^@/,'');gsDraw();if(!(ok&&C.ready&&C.user&&C.me)||q.length<2)return;
+gt=setTimeout(async()=>{try{const s=await F.getDocs(F.query(F.collection(C.db,'users'),F.where('handle','>=',q),F.where('handle','<=',q+'\uf8ff'),F.limit(8)));C.gres=s.docs.map(d=>({uid:d.id,...d.data()})).filter(u=>u.uid!=C.user.uid);C.gres.forEach(u=>C.users[u.uid]=u);gsDraw()}catch(e){toast(msg(e))}},300)}
+function mountSearch(){if(document.getElementById('gs'))return;const h=document.getElementById('hdr');if(!h)return;
+h.insertAdjacentHTML('afterend','<div id="gs" style="position:relative;margin-top:10px"><input id="gsi" placeholder="🔍 Find friends by @username" autocomplete="off" style="border-radius:18px"><div id="gsr" style="display:none;position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:7;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 10px 30px #0002;max-height:55vh;overflow:auto"></div></div>');
+const i=document.getElementById('gsi');i.oninput=gsInput;i.onfocus=gsDraw;
+document.addEventListener('click',e=>{const g=document.getElementById('gs');const p=document.getElementById('gsr');if(g&&p&&!g.contains(e.target)&&!(document.getElementById('ov')||{contains:()=>false}).contains(e.target))p.style.display='none'})}
 // ---- profile viewer / editors
 async function viewProfile(uid){let u=C.users[uid];if(!u){try{const s=await F.getDoc(F.doc(C.db,'users',uid));if(!s.exists())return;u=C.users[uid]=s.data()}catch{return}}
 const i=lvl(u.xp||0),rel=C.user&&uid!=C.user.uid?relation(uid):'me';
@@ -156,7 +178,7 @@ try{await F.addDoc(F.collection(C.db,'posts'),{uid:C.user.uid,name:C.me.name,han
 function cbind(){
 const authed=ok&&C.ready&&C.user&&C.me;
 if(tab=='feed'&&authed){document.querySelectorAll('[data-pt]').forEach(c=>c.onclick=()=>{C.ptype=c.dataset.pt;render()});document.querySelectorAll('[data-f]').forEach(c=>c.onclick=()=>{C.filter=c.dataset.f;render()});$('#ppost').onclick=doPost;drawPosts()}
-if(tab=='friends'&&authed){if(C.chat){$('#cback').onclick=closeChat;$('#ms').onclick=sendMsg;$('#mi').onkeydown=e=>e.key=='Enter'&&sendMsg();drawMsgs()}else{$('#fh').oninput=e=>liveSearch(e.target.value);drawFriends();drawResults()}}
+if(tab=='friends'&&authed){if(C.chat){$('#cname').onclick=()=>setNick(C.chat.uid);$('#cback').onclick=closeChat;$('#ms').onclick=sendMsg;$('#mi').onkeydown=e=>e.key=='Enter'&&sendMsg();drawMsgs()}else{$('#fh').oninput=e=>liveSearch(e.target.value);drawFriends();drawResults()}}
 if(tab=='sunday'&&authed&&sunOpen()){$('#sce').onclick=editCover;$('#srf').onclick=loadLb;loadLb()}
 if(['feed','friends','sunday'].includes(tab)&&ok&&C.ready&&!C.user){$('#asw').onclick=()=>{C.mode=C.mode=='up'?'in':'up';render()};$('#ago').onclick=()=>C.mode=='up'?signUp():signIn();$('#ap').onkeydown=e=>e.key=='Enter'&&$('#ago').click();const rl=$('#arl');if(rl)rl.onclick=e=>{e.preventDefault();showRules()};const fg=$('#afg');if(fg)fg.onclick=async e=>{e.preventDefault();const em=$('#ae').value.trim();if(!em)return toast('Type your email first');try{await F.sendPasswordResetEmail(C.auth,em);toast('Reset email sent')}catch(x){toast(msg(x))}}}
 if(tab=='more'){const g=id=>document.getElementById(id);if(g('cso'))g('cso').onclick=async()=>{await F.signOut(C.auth);toast('Signed out of community')};if(g('cep'))g('cep').onclick=editProfile;if(g('cph'))g('cph').onclick=changePhoto;if(g('cco'))g('cco').onclick=editCover;if(g('crl'))g('crl').onclick=showRules}}
@@ -165,5 +187,6 @@ const _award=award;award=function(n,w){const r=_award(n,w);syncXp();return r};
 const _more=V.more;V.more=function(){const on=ok&&C.user&&C.me;return _more()+`<div class="card"><b>🌍 Community account</b><p style="color:var(--mute);font-size:13px">${!ok?'Not set up yet (see SETUP.md).':on?`Signed in as <b>@${esc(C.me.handle)}</b>`:'Not signed in. Open the Feed tab to sign in.'}</p><div class="row">${on?'<button class="btn s" id="cep">✏️ Edit profile</button><button class="btn s" id="cph">📸 Change photo</button><button class="btn s" id="cco">🎨 Edit cover</button>':''}<button class="btn s" id="crl">📜 Rules</button>${on?'<button class="btn s" id="cso">Sign out</button>':''}</div></div>`};
 TABS.splice(1,0,['feed','🌍 Feed'],['friends','👥 Friends'],['sunday','🏆 Sunday']);
 renderNav();
+mountSearch();
 init();
 })();
