@@ -206,4 +206,6 @@ function render(){renderNav();$('#view').innerHTML=(tab!='vault'?'<button class=
 $('#fab').onclick=async()=>{const v=await dialog({title:'Quick idea',input:1,ok:'Save',cancel:1});if(v&&v.trim()){await addIdea(v);render()}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 localStorage.removeItem('studio_pin');renderHdr();render();gate();
-</script></body></html>
+</script>
+<script src="firebase-config.js"></script>
+<script src="cloud.js"></script></body></html>
