@@ -3,7 +3,7 @@
 if(!window.C||!C.X||!C.ok)return;
 const X=C.X,F=()=>X.F(),db=()=>C.db,me=()=>C.user.uid;
 const COV=X.COVERS,DAY=864e5;
-const G={sub:'fr',groups:[],gid:null,msgs:[],sparks:[],u:null,unG:null,unS:null,unM:null,reqs:{},rqU:{},ann:[],mail:[],unA:null,unMail:null,admin:false,banned:false,poll:null,myVote:null,unP:null,cfg:null,unSv:null,dl:false};
+const G={sub:'fr',groups:[],gid:null,msgs:[],sparks:[],u:null,unG:null,unS:null,unM:null,reqs:{},rqU:{},ann:[],mail:[],unA:null,unMail:null,admin:false,banned:false,poll:null,myVote:null,unP:null,cfg:null,unSv:null,dl:false,upd:[]};
 const SV={open:false,uid:null,i:0,list:false,seen:{},del:false};
 const EMO=['😀','😂','🥹','😍','🤩','😎','🥳','😭','😴','🤔','👍','👏','🙌','🙏','💪','🔥','💯','✨','🌟','💖','❤️','🎨','✍️','📚','💡','🎧','🌸','🍀','☕','🎉'];
 const STK=['🥳','😍','🤩','😂','🥹','😎','🤝','👏','🙌','💪','🔥','💯','🎉','🎨','✍️','📖','💡','🌟','🫶','💖','😴','🤔','🙏','👀'].concat(X.STICKERS.slice(0,12));
@@ -238,6 +238,8 @@ MT.innerHTML='<button class="btn s" id="mailbtn" style="position:relative;paddin
 const hdrEl=document.getElementById('hdr');if(hdrEl)hdrEl.parentNode.insertBefore(MT,hdrEl);
 MT.querySelector('#mailbtn').onclick=openMail;
 function mailItems(){if(!(C.user&&C.me))return[];const m=me(),seen=DB.get(seenKey(),0),ls=DB.get(likeKey(),{}),L=[];
+ const joinedAt=C.me&&C.me.createdAt?X.ms(C.me.createdAt):0;
+ G.upd.forEach(u=>{const at=Date.parse(u.date)||0;L.push({id:'u'+u.v,tag:'🆕 Update',icon:'🆕',title:`Studio ${u.v}${u.title?': '+u.title:''}`,text:(u.items||[]).map(x=>'• '+x).join('\n'),at,unread:at>Math.max(seen,joinedAt)})});
  G.ann.forEach(a=>L.push({id:'a'+a.id,tag:'🏛️ Studio team',icon:'🏛️',title:a.title||'Message from the Studio team',text:a.body||a.text||'',at:X.ms(a.at),unread:X.ms(a.at)>seen}));
  G.mail.forEach(x=>{const t=x.kind;L.push({id:'m'+x.id,mail:x,tag:'👥 Group',icon:t=='invite'?'✉️':t=='accepted'?'✅':t=='removed'?'🚪':'❌',title:t=='invite'?'Group invite':t=='accepted'?'Request accepted':t=='removed'?'Removed from group':'Request declined',text:x.text||'',at:X.ms(x.at),unread:X.ms(x.at)>seen,act:t=='invite'?'invite':''})});
  Object.keys(G.reqs).forEach(gid=>{const g=G.groups.find(x=>x.id==gid);(G.reqs[gid]||[]).forEach(q=>L.push({id:'q'+gid+q.id,tag:'👥 Group',icon:'🔔',title:'Join request',text:`${q.name||'Someone'} (@${q.handle||''}) wants to join ${g?g.name:'your group'}`,at:X.ms(q.at),unread:true,act:'req',gid,uid:q.id}))});
@@ -248,7 +250,7 @@ function mailItems(){if(!(C.user&&C.me))return[];const m=me(),seen=DB.get(seenKe
  return L.sort((a,b)=>b.at-a.at)}
 function paintMail(){const b=document.getElementById('mailbadge');if(!b)return;const on=!!(C.user&&C.me);MT.style.display=on?'flex':'none';if(!on)return;const n=mailItems().filter(x=>x.unread).length;b.style.display=n?'block':'none';b.textContent=n>9?'9+':n}
 function openMail(){if(!(C.user&&C.me))return;const items=mailItems();
- const row=x=>`<div class="item" style="align-items:flex-start;gap:10px;${x.unread?'background:linear-gradient(90deg,var(--soft),transparent);border-radius:12px;padding-left:8px':''}"><div style="font-size:22px;flex:none;width:30px;text-align:center">${x.icon}</div><div style="flex:1;min-width:0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">${esc(x.title)}</b><span class="chip" style="font-size:10px;padding:1px 7px">${x.tag}</span></div><div style="font-size:13px;word-break:break-word;margin-top:2px">${esc(x.text)}</div><div style="font-size:11px;color:var(--mute);margin-top:2px">${X.ago(x.at)}</div>
+ const row=x=>`<div class="item" style="align-items:flex-start;gap:10px;${x.unread?'background:linear-gradient(90deg,var(--soft),transparent);border-radius:12px;padding-left:8px':''}"><div style="font-size:22px;flex:none;width:30px;text-align:center">${x.icon}</div><div style="flex:1;min-width:0"><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b style="font-size:14px">${esc(x.title)}</b><span class="chip" style="font-size:10px;padding:1px 7px">${x.tag}</span></div><div style="font-size:13px;word-break:break-word;margin-top:2px;white-space:pre-line">${esc(x.text)}</div><div style="font-size:11px;color:var(--mute);margin-top:2px">${X.ago(x.at)}</div>
  ${x.act=='invite'?`<div class="row" style="margin-top:6px"><button class="btn" data-mi-ok="${x.id}">Accept</button><button class="btn s" data-mi-no="${x.id}">Decline</button></div>`:x.act=='req'?`<div class="row" style="margin-top:6px"><button class="btn" data-mq-ok="${x.id}">Accept</button><button class="btn s" data-mq-no="${x.id}">Decline</button></div>`:x.act=='fr'?`<div class="row" style="margin-top:6px"><button class="btn s" data-mf="1">Open Friends</button></div>`:''}</div>${x.mail&&x.act!='invite'?`<span data-mdel="${x.id}" style="cursor:pointer;padding:4px;color:var(--mute)">✕</span>`:''}</div>`;
  const c=X.modal(`<h3>✉️ Mailbox</h3><div style="max-height:62vh;overflow:auto">${items.length?items.map(row).join(''):'<div class="empty"><b>📭</b>Nothing yet. Group updates, team news and likes will show up here.</div>'}</div><div class="row"><button class="btn s" id="mbx">Close</button></div>`);
  $('#mbx').onclick=c;const by=id=>items.find(x=>x.id==id);
@@ -303,6 +305,13 @@ async function profileCard(uid){let u=C.users[uid];if(!u){try{const s=await F().
 C.pc=profileCard;
 
 
+
+// ---------- update notes from updates.json (everyone gets a mail + popup) ----------
+async function loadUpd(){try{const r=await fetch('updates.json?t='+Date.now(),{cache:'no-store'});if(!r.ok)return;const j=await r.json();G.upd=(j.updates||[]).filter(u=>u&&u.v&&u.date).sort((a,b)=>(Date.parse(b.date)||0)-(Date.parse(a.date)||0)).slice(0,15);paintMail();setTimeout(showUpdPopup,1800)}catch{}}
+function showUpdPopup(){const u=G.upd[0];if(!u||!(C.user&&C.me))return;const joinedAt=C.me.createdAt?X.ms(C.me.createdAt):0;if((Date.parse(u.date)||0)<=joinedAt)return;if(String(DB.get('upd_seen',''))===String(u.v))return;
+ const ov=document.getElementById('ov');if((ov&&ov.classList.contains('show'))||document.getElementById('maint'))return;
+ const c=X.modal(`<div style="text-align:center;font-size:40px">🆕</div><h3 style="text-align:center;margin:4px 0 8px">Studio ${esc(u.v)}${u.title?' · '+esc(u.title):''}</h3><div style="max-height:46vh;overflow:auto">${(u.items||[]).slice(0,15).map(t=>`<div style="display:flex;gap:8px;padding:6px 0;font-size:14px"><span>✨</span><span style="word-break:break-word">${esc(t)}</span></div>`).join('')}</div><div class="row" style="justify-content:center"><button class="btn" id="updok">Got it</button></div>`,()=>DB.set('upd_seen',u.v));$('#updok').onclick=c}
+loadUpd();setInterval(loadUpd,10*60*1000);setTimeout(()=>{if(C.user&&C.me)showUpdPopup()},4000);
 // ---------- like / comment / save / share ----------
 const BTNCSS=`
 .btn{border-radius:999px!important;padding:11px 18px;position:relative;overflow:hidden;box-shadow:0 3px 0 color-mix(in srgb,var(--gold) 55%,#2b1d00 30%),0 8px 16px color-mix(in srgb,var(--gold) 25%,transparent);transition:transform .12s,box-shadow .12s,filter .2s;-webkit-tap-highlight-color:transparent}
