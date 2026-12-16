@@ -75,7 +75,7 @@ let xp=DB.get('xp',0);
 function lvl(x){let i=0;LEVELS.forEach((l,k)=>{if(x>=l[0])i=k});return i}
 function renderHdr(){const i=lvl(xp);document.documentElement.style.setProperty('--lc',LC[i]);const L=LEVELS[i],N=LEVELS[i+1],pct=N?Math.round((xp-L[0])/(N[0]-L[0])*100):100;
 const p=profile;$('#hdr').innerHTML=`<div class="av">${p.avatar?`<img src="${esc(p.avatar)}">`:'👤'}</div><div class="in"><div class="nm"><span>${esc(p.name||'Tap to set profile')}</span><span class="lv">${L[1]} Lv ${i+1} · ${L[2]}</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="xp">${xp} XP${N?` · ${N[0]-xp} to ${N[1]} ${N[2]}`:' · Max level!'}</div></div>`;
-$('#hdr').onclick=()=>{tab='profile';render()}}
+$('#hdr').onclick=()=>go('profile')}
 function burst(e){for(let k=0;k<14;k++){const s=document.createElement('span');s.className='fl';s.textContent=e[k%e.length];s.style.left=(10+Math.random()*80)+'vw';s.style.top=(55+Math.random()*30)+'vh';s.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),2200)}}
 async function award(n,why){const before=lvl(xp);xp+=n;DB.set('xp',xp);renderHdr();$('#hdr').classList.remove('pop');void $('#hdr').offsetWidth;$('#hdr').classList.add('pop');toast(`+${n} XP · ${why}`);
 const a=lvl(xp);if(a>before){burst(['✨','🎉','⭐',LEVELS[a][1]]);setTimeout(()=>dialog({title:'Level up! '+LEVELS[a][1],text:`You reached Level ${a+1}: ${LEVELS[a][2]}. Keep creating!`,ok:'Awesome'}),600)}}
@@ -96,10 +96,10 @@ function badgesHtml(){const w=writer.trim()?writer.trim().split(/\s+/).length:0;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
 function dialog({title,text,input,value,ok='OK',cancel}){return new Promise(res=>{
 $('#dlg').innerHTML=`<h3>${esc(title)}</h3>${text?`<p>${esc(text)}</p>`:''}${input?`<textarea id="dv" style="min-height:90px">${esc(value||'')}</textarea>`:''}<div class="row">${cancel?'<button class="btn s" id="dc">Cancel</button>':''}<button class="btn" id="dk">'+ok+'</button></div>`.replace("'+ok+'",ok);
-$('#ov').classList.add('show');const close=v=>{$('#ov').classList.remove('show');res(v)};
+$('#ov').classList.add('show');const close=v=>{$('#ov').classList.remove('show');window._dc=null;res(v)};window._dc=close;
 $('#dk').onclick=()=>close(input?$('#dv').value:true);if(cancel)$('#dc').onclick=()=>close(null);if(input)setTimeout(()=>$('#dv').focus(),50)})}
 function renderNav(){$('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" data-k="${k}">${l}</button>`).join('');
-document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.k;render()})}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.k))}
 function cat(t){t=t.toLowerCase();return t.includes('app')?'📱 app':t.includes('design')||t.includes('color')?'🎨 design':t.includes('story')||t.includes('caption')?'✍️ writing':'💡 general'}
 async function addIdea(text){text=text.trim();if(!text)return toast('Type something first');ideas.unshift({id:Date.now(),text,cat:cat(text),pin:false,at:Date.now()});DB.set('ideas',ideas);toast('Idea saved ✨');award(10,'Idea saved')}
 const V={
@@ -182,7 +182,11 @@ $('#csh').onclick=()=>{if(!$('#cq').value.trim())return toast('Write something f
 if(tab=='more'){$('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ideas,chat,refs,writer,profile,xp,tasks,stats,theme,streak})],{type:'application/json'}));a.download='studio-backup.json';a.click()};
 $('#im').onclick=()=>$('#imf').click();$('#imf').onchange=e=>{const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);ideas=d.ideas||[];chat=d.chat||[];refs=d.refs||[];writer=d.writer||'';if(d.profile){profile=d.profile;DB.set('profile',profile)}if(d.xp!=null){xp=d.xp;DB.set('xp',xp)}if(d.tasks){tasks=d.tasks;DB.set('tasks',tasks)}if(d.stats){stats=d.stats;DB.set('stats',stats)}if(d.theme){theme=d.theme;DB.set('theme',theme);applyTheme(theme)}renderHdr();DB.set('ideas',ideas);DB.set('chat',chat);DB.set('refs',refs);DB.set('writer',writer);toast('Imported');render()}catch{toast('Invalid file')}};r.readAsText(e.target.files[0])};
 $('#wipe').onclick=async()=>{if(await dialog({title:'Delete everything?',text:'This cannot be undone.',ok:'Delete',cancel:1})){ideas=[];chat=[];refs=[];writer='';['ideas','chat','refs','writer','tasks','stats','xp','streak'].forEach(k=>localStorage.removeItem('studio_'+k));render()}}}}
-function render(){renderNav();$('#view').innerHTML=V[tab]();bind()}
+function go(t){if(t===tab)return;history.pushState({t},'');tab=t;render();scrollTo(0,0)}
+history.replaceState({t:'vault'},'');
+addEventListener('popstate',e=>{const ov=$('#ov');if(ov.classList.contains('show')){window._dc?window._dc(null):ov.classList.remove('show');history.pushState({t:tab},'');return}
+tab=(e.state&&e.state.t)||'vault';render();scrollTo(0,0)});
+function render(){renderNav();$('#view').innerHTML=(tab!='vault'?'<button class="btn s" id="bk" style="margin-bottom:12px">← Back</button>':'')+V[tab]();const bk=$('#bk');if(bk)bk.onclick=()=>history.length>1?history.back():go('vault');bind()}
 $('#fab').onclick=async()=>{const v=await dialog({title:'Quick idea',input:1,ok:'Save',cancel:1});if(v&&v.trim()){await addIdea(v);render()}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
 renderHdr();render();
