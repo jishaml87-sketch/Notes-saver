@@ -188,6 +188,5 @@ const _more=V.more;V.more=function(){const on=ok&&C.user&&C.me;return _more()+`<
 C.X={changePhoto,editProfile,editCover,showRules,coverHtml,F:()=>F,msg,av,viewProfile,disp,uName,uHandle,COVERS,STICKERS,ms,ago,other,need,modal,resize};
 TABS.splice(1,0,['feed','🌍 Feed'],['friends','👥 Friends'],['sunday','🏆 Sunday']);
 renderNav();
-mountSearch();
 init();
 })();
