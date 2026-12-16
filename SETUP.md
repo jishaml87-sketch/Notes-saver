@@ -9,5 +9,7 @@
 7. **Authentication -> Settings -> Authorized domains -> Add domain:** `jishaml87-sketch.github.io`.
 8. Upload `index.html`, `cloud.js`, `firebase-config.js` and `sw.js` to your Studio repo. Clear site data once.
 
+Note: no Firestore indexes are needed. If Firebase ever shows an 'index required' link in the browser console, click it once.
+
 Do NOT upload `firestore.rules` or this file to the website; they are only for you.
 The Firebase web config is not a secret. Your Firestore rules are what protect the data.
