@@ -48,6 +48,18 @@ input:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:140px;re
 canvas#cv{width:100%;border-radius:18px;border:1px solid var(--line)}
 .badge{display:inline-block;margin:4px;padding:6px 10px;border-radius:14px;background:var(--soft);font-size:13px;font-weight:700}.badge.off{opacity:.35;filter:grayscale(1)}
 .sws{width:34px;height:34px;border-radius:50%;border:3px solid var(--card);box-shadow:0 0 0 1.5px var(--line);cursor:pointer;display:inline-block;margin:4px}
+
+#hdr .av{border-color:var(--lc,#C9A227);box-shadow:0 0 0 3px color-mix(in srgb,var(--lc,#C9A227) 25%,transparent),0 0 18px var(--lc,#C9A227);animation:glow 2.4s ease-in-out infinite}
+@keyframes glow{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--lc,#C9A227) 30%,transparent),0 0 30px var(--lc,#C9A227)}}
+#hdr{box-shadow:0 4px 22px color-mix(in srgb,var(--lc,#C9A227) 35%,transparent)}
+.bar i{box-shadow:0 0 10px var(--lc,#C9A227);background:linear-gradient(90deg,var(--gold2),var(--lc,#C9A227))}
+nav button.on{box-shadow:0 0 16px var(--gold),0 3px 10px #c9a22744}
+.btn{box-shadow:0 2px 10px color-mix(in srgb,var(--gold) 40%,transparent);transition:box-shadow .2s,transform .1s}.btn:active{transform:scale(.96);box-shadow:0 0 22px var(--gold)}
+.fab{animation:fabg 2.6s ease-in-out infinite}@keyframes fabg{50%{box-shadow:0 0 28px var(--gold),0 6px 16px #c9a22766}}
+.card{transition:box-shadow .3s}.card:hover{box-shadow:0 6px 24px color-mix(in srgb,var(--gold) 30%,transparent)}
+input:focus,textarea:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 30%,transparent)}
+h1{text-shadow:0 0 18px color-mix(in srgb,var(--gold) 45%,transparent)}
+.big{filter:drop-shadow(0 0 14px var(--lc,#C9A227))}
 .hide{display:none}
 </style></head><body>
 <div id="hdr"></div><h1 style="font-size:28px;margin-top:16px">Studio</h1><p class="sub" id="sub">your personal design vault</p>
@@ -63,10 +75,11 @@ const TABS=[['vault','💡 Vault'],['chat','💬 Chat'],['refs','🖼️ Refs'],
 const TEMPLATES=['New app idea: ','Design concept: ','Feature to build: ','Color palette idea: ','Story/caption: '];
 const RANDOM=['A habit tracker that grows a golden tree','Minimal journal with mood colors','A recipe app for 3 ingredients','Portfolio site with soft gold gradients','Voice-note to task converter','Daily design challenge generator'];
 
+const LC=['#8FBF7A','#7FB8D6','#C9A227','#F29E4C','#F0602D','#B86BE0','#E5B800','#FF4F9A'];
 const LEVELS=[[0,'🌱','Seedling'],[50,'✏️','Sketcher'],[150,'🎨','Creator'],[300,'🌟','Rising Star'],[500,'🔥','On Fire'],[800,'💎','Visionary'],[1200,'👑','Master'],[2000,'🏆','Legend']];
 let xp=DB.get('xp',0);
 function lvl(x){let i=0;LEVELS.forEach((l,k)=>{if(x>=l[0])i=k});return i}
-function renderHdr(){const i=lvl(xp),L=LEVELS[i],N=LEVELS[i+1],pct=N?Math.round((xp-L[0])/(N[0]-L[0])*100):100;
+function renderHdr(){const i=lvl(xp);document.documentElement.style.setProperty('--lc',LC[i]);const L=LEVELS[i],N=LEVELS[i+1],pct=N?Math.round((xp-L[0])/(N[0]-L[0])*100):100;
 const p=profile;$('#hdr').innerHTML=`<div class="av">${p.avatar?`<img src="${esc(p.avatar)}">`:'👤'}</div><div class="in"><div class="nm"><span>${esc(p.name||'Tap to set profile')}</span><span class="lv">${L[1]} Lv ${i+1} · ${L[2]}</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="xp">${xp} XP${N?` · ${N[0]-xp} to ${N[1]} ${N[2]}`:' · Max level!'}</div></div>`;
 $('#hdr').onclick=()=>{tab='profile';render()}}
 function burst(e){for(let k=0;k<14;k++){const s=document.createElement('span');s.className='fl';s.textContent=e[k%e.length];s.style.left=(10+Math.random()*80)+'vw';s.style.top=(55+Math.random()*30)+'vh';s.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),2200)}}
