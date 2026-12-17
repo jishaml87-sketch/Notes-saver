@@ -302,39 +302,75 @@ function particles(i,anv){const e=[];if(i>=2)e.push(LVE[i]);if(i>=8)e.push('✨'
 function joined(u){const t=u.createdAt?X.ms(u.createdAt):0;if(!t)return{txt:'',years:0};const d=Math.floor((Date.now()-t)/DAY),yrs=Math.floor(d/365);
  const dt=new Date(t).toLocaleDateString(undefined,{month:'short',year:'numeric'});const len=d<1?'new today':d<30?d+' day'+(d>1?'s':''):d<365?Math.floor(d/30)+' month'+(Math.floor(d/30)>1?'s':''):yrs+' year'+(yrs>1?'s':'');return{txt:`Joined ${dt} · ${len}`,years:yrs}}
 function lvlOf(u){return lvl(u.xp||0)}
-const SONGMS=DAY;
-function songOf(u){const s=u&&u.song;if(!s||!s.title)return null;const t=typeof s.at=='number'?s.at:X.ms(s.at);if(!t||Date.now()-t>=SONGMS)return null;return{...s,at:t}}
-function songHtml(u){const s=songOf(u);if(!s)return'';const hrs=Math.max(1,Math.ceil((s.at+SONGMS-Date.now())/36e5));const ok=/^https?:\/\//i.test(s.link||'');
- return `<div class="song"><div class="eq"><i></i><i></i><i></i></div><div class="st"><b>${esc(s.title)}${s.artist?' · '+esc(s.artist):''}</b><small>Profile song · gone in ${hrs}h</small></div>${ok?`<a href="${esc(s.link)}" target="_blank" rel="noopener noreferrer">Play</a>`:''}</div>`}
-function songEditor(){const cur=songOf(C.me)||{};
- const c=X.modal(`<h3 style="margin:0 0 4px">Profile song</h3><p style="font-size:12px;color:var(--mute);margin:0 0 8px">Shows on your profile for 24 hours, then disappears.</p><input id="sgt" maxlength="60" placeholder="Song name" value="${esc(cur.title||'')}"><input id="sga" maxlength="40" placeholder="Artist (optional)" style="margin-top:8px" value="${esc(cur.artist||'')}"><input id="sgl" maxlength="300" placeholder="Link to play it (optional, https://…)" style="margin-top:8px" value="${esc(cur.link||'')}"><div class="row" style="margin-top:10px"><button class="btn" id="sgs">Save</button>${cur.title?'<button class="btn d" id="sgr">Remove</button>':''}<button class="btn s" id="sgx">Cancel</button></div>`);
- $('#sgx').onclick=c;
- const done=()=>{c();if(typeof render=='function')render()};
- $('#sgs').onclick=async()=>{const title=$('#sgt').value.trim().slice(0,60);if(!title)return toast('Type the song name');let link=$('#sgl').value.trim();if(link&&!/^https?:\/\//i.test(link))return toast('Link must start with https://');
-  const song={title,artist:$('#sga').value.trim().slice(0,40),link,at:Date.now()};
-  try{await F().updateDoc(F().doc(db(),'users',me()),{song});C.me.song=song;C.users[me()]=C.me;toast('Song added for 24 hours');done()}catch(e){toast(X.msg(e))}};
- const r=document.getElementById('sgr');if(r)r.onclick=async()=>{try{await F().updateDoc(F().doc(db(),'users',me()),{song:F().deleteField()});delete C.me.song;C.users[me()]=C.me;toast('Song removed');done()}catch(e){toast(X.msg(e))}}}
+const pst=document.createElement('style');pst.textContent=`.dlg:has(.pcard){max-width:440px;padding:12px}.pcard .fxw .cr,.pcard .fxc .pt{display:none!important}.pbio{margin:12px 0 0;padding:14px 16px;border-radius:16px;background:linear-gradient(135deg,var(--soft),transparent);border:1px solid var(--line);font:italic 600 16px/1.6 'Playfair Display',Georgia,serif;word-break:break-word;white-space:pre-wrap}.pdots{width:42px;height:42px;border-radius:50%!important;padding:0!important;font-size:22px;line-height:1;font-weight:700}.pmenu{position:absolute;right:10px;bottom:62px;min-width:210px;background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:0 14px 34px #0003;padding:6px;z-index:20}.pmi{display:flex;gap:10px;align-items:center;width:100%;border:0;background:none;padding:11px 12px;border-radius:12px;font:700 14px Quicksand,sans-serif;color:var(--deep);text-align:left;cursor:pointer}.pmi:active{background:var(--soft)}.pmi.d{color:var(--danger)}`;document.head.appendChild(pst);
+
+async function saveCardImage(u){
+ const i=lvlOf(u),jn=joined(u),W=900,pad=56,CH=340,SER="'Playfair Display',Georgia,serif",SAN="Quicksand,Arial,sans-serif";
+ const ld=src=>new Promise(r=>{const im=new Image();im.onload=()=>r(im);im.onerror=()=>r(null);im.src=src});
+ const mx=document.createElement('canvas').getContext('2d');
+ const wrap=(t,f,mw)=>{mx.font=f;const out=[];t.split('\n').forEach(p=>{let line='';p.split(' ').forEach(w=>{const tt=line?line+' '+w:w;if(mx.measureText(tt).width>mw&&line){out.push(line);line=w}else line=tt});out.push(line)});return out};
+ const bio=(u.bio||'').trim(),bf='italic 600 34px '+SER,lines=bio?wrap(bio,bf,W-pad*2-48):[];
+ const nameY=CH+150,handleY=nameY+54,joinY=handleY+50,bioTop=joinY+(jn.txt?30:0),boxH=lines.length*50+44,H=bioTop+(bio?boxH+30:10)+90;
+ const cv=document.createElement('canvas');cv.width=W;cv.height=H;const x=cv.getContext('2d');
+ const rr=(a,b,w,h,r)=>{x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()};
+ x.fillStyle='#ffffff';x.fillRect(0,0,W,H);
+ x.save();rr(0,0,W,H,44);x.clip();x.fillStyle='#FBF9FF';x.fillRect(0,0,W,H);
+ const cov=u.cover||{kind:'grad',id:6,stickers:[]};let ci=null;
+ if(cov.kind=='img'&&cov.src)ci=await ld(cov.src);
+ if(ci){const k=Math.max(W/ci.width,CH/ci.height),w=ci.width*k,hh=ci.height*k;x.drawImage(ci,(W-w)/2,(CH-hh)/2,w,hh)}
+ else{const cs=((X.COVERS[cov.id]||X.COVERS[6])[1]).split(',');const g=x.createLinearGradient(0,0,W,CH);g.addColorStop(0,cs[0]);g.addColorStop(1,cs[1]||cs[0]);x.fillStyle=g;x.fillRect(0,0,W,CH)}
+ x.textAlign='center';x.textBaseline='middle';x.font='80px '+SAN;
+ (cov.stickers||[]).forEach(s=>{x.fillText(s.e,W*s.x/100,CH*s.y/100)});
+ x.textAlign='left';x.textBaseline='alphabetic';
+ const ax=pad+95,ay=CH,ar=95;
+ x.beginPath();x.arc(ax,ay,ar+12,0,7);x.fillStyle='#ffffff';x.fill();
+ x.beginPath();x.arc(ax,ay,ar+6,0,7);x.fillStyle='#C9A227';x.fill();
+ x.save();x.beginPath();x.arc(ax,ay,ar,0,7);x.clip();
+ const av=u.avatar?await ld(u.avatar):null;
+ if(av){const k=Math.max(2*ar/av.width,2*ar/av.height),w=av.width*k,hh=av.height*k;x.drawImage(av,ax-w/2,ay-hh/2,w,hh)}
+ else{x.fillStyle='#F5ECD2';x.fillRect(ax-ar,ay-ar,2*ar,2*ar);x.fillStyle='#8A6D14';x.font='700 90px '+SER;x.textAlign='center';x.textBaseline='middle';x.fillText((u.name||'?').trim().charAt(0).toUpperCase(),ax,ay);x.textAlign='left';x.textBaseline='alphabetic'}
+ x.restore();
+ x.fillStyle='#3B3220';x.font='700 62px '+SER;x.fillText(u.name||'',pad,nameY);
+ x.fillStyle='#8A7F6A';x.font='600 30px '+SAN;x.fillText('@'+(u.handle||''),pad,handleY);
+ x.fillStyle='#8A6D14';x.font='700 30px '+SAN;x.fillText('Lv '+(i+1)+' · '+LEVELS[i][2]+'   ·   '+(u.xp||0)+' XP',pad,joinY-(jn.txt?0:0));
+ if(jn.txt){x.fillStyle='#8A7F6A';x.font='600 26px '+SAN;x.fillText(jn.txt,pad,joinY+38)}
+ if(bio){const by=bioTop+(jn.txt?24:0)+10;x.fillStyle='#F5ECD2';rr(pad,by,W-pad*2,boxH,26);x.fill();x.fillStyle='#3B3220';x.font=bf;lines.forEach((l,k)=>x.fillText(l,pad+24,by+22+(k+1)*50-12))}
+ x.fillStyle='#B8AE95';x.font='700 28px '+SER;x.textAlign='right';x.fillText('Studio',W-pad,H-34);
+ x.restore();
+ cv.toBlob(async b=>{if(!b)return toast('Could not make the picture');const url=URL.createObjectURL(b),fn='studio-'+(u.handle||'profile')+'.png';
+  const file=new File([b],fn,{type:'image/png'});const canShare=navigator.canShare&&navigator.canShare({files:[file]});
+  const m=X.modal(`<h3>Profile card</h3><img src="${url}" alt="" style="width:100%;border-radius:18px;display:block"><div class="row" style="margin-top:10px"><button class="btn" id="dls">⬇️ Save</button>${canShare?'<button class="btn s" id="dlh">Share</button>':''}<button class="btn s" id="dlx">Close</button></div>`);
+  document.getElementById('dlx').onclick=m;
+  document.getElementById('dls').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('Saving… check your Downloads')};
+  const sh=document.getElementById('dlh');if(sh)sh.onclick=async()=>{try{await navigator.share({files:[file],title:'Studio profile'})}catch{}}},'image/png')}
+
 async function profileCard(uid){let u=C.users[uid];if(uid!=me()||!u){try{const s=await F().getDoc(F().doc(db(),'users',uid));if(s.exists())u=C.users[uid]=s.data();else if(!u)return}catch{if(!u)return}}
  const i=lvlOf(u),mineP=uid==me(),pid=[me(),uid].sort().join('_'),fr=C.fr.find(f=>f.id==pid),rel=mineP?'me':!fr?'none':fr.status=='accepted'?'friend':fr.requester==me()?'sent':'incoming',jn=joined(u);
  const groupsToInvite=rel=='friend'?G.groups.filter(g=>canAdd(g,me())&&!(g.members||[]).includes(uid)):[];
- const c=X.modal(`<div class="pcard ${jn.years>=1?'anvc':''} ${i>=8?'lx'+i:''}" style="border-radius:20px"><div class="fxc ${i>=5?'shm':''}">${X.coverHtml(u.cover,150)}${particles(i,jn.years>=1)}</div>
- <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:0 6px;margin-top:-46px;position:relative;z-index:3"><div id="pvav" style="cursor:zoom-in">${fxAv(uid,u,78)}</div>${jn.years>=1?`<span class="anv">🎂 ${jn.years} year${jn.years>1?'s':''} with Studio</span>`:''}</div>
- <div style="padding:8px 6px 0"><h3 style="margin:2px 0 0;font-family:'Playfair Display',serif">${esc(u.name)}</h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><span style="color:var(--mute);font-size:13px">@${esc(u.handle)}</span><span class="chip">${LEVELS[i][1]} Lv ${i+1} ${LEVELS[i][2]}</span><span class="chip">⚡ ${u.xp||0} XP</span></div>
- ${jn.txt?`<div style="font-size:12px;color:var(--mute);margin-top:6px">📅 ${esc(jn.txt)}</div>`:''}${u.bio?`<p style="font-size:14px;margin:8px 0 0">${esc(u.bio)}</p>`:''}${songHtml(u)}</div></div>
- <div class="row" style="margin-top:12px">${rel=='friend'?`<button class="btn" id="pcc">💬 Chat</button><button class="btn s" id="pcn">🏷️ Nickname</button>${groupsToInvite.length?'<button class="btn s" id="pcg">👥 Add to group</button>':''}`:rel=='none'?'<button class="btn" id="pca">Add friend</button>':rel=='sent'?'<span class="chip">Request sent</span>':rel=='incoming'?'<button class="btn" id="pcy">Accept request</button>':'<button class="btn s" id="pce">✏️ Edit profile</button><button class="btn s" id="pcv">🖼️ Cover</button><button class="btn s" id="pcs">🎵 Song</button>'}${mineP?'':`<button class="btn s" id="pcb">${C.blocked.includes(uid)?'Unblock':'Block'}</button>`}<button class="btn s" id="pcx">Close</button></div>`);
- $('#pcx').onclick=c;
- $('#pvav').onclick=()=>{if(!u.avatar)return toast('No photo yet');c();const z=X.modal(`<img src="${esc(u.avatar)}" alt="" style="width:100%;border-radius:18px;display:block"><div style="text-align:center;margin-top:8px;font-weight:700">${esc(u.name)}</div><div class="row"><button class="btn s" id="pzx">Close</button></div>`);$('#pzx').onclick=z};
- const b=id=>document.getElementById(id);
+ const mi=(id,t,d)=>`<button class="pmi${d?' d':''}" id="${id}">${t}</button>`;
+ const items=(rel=='friend'?mi('pcc','💬 Chat')+mi('pcn','🏷️ Nickname')+(groupsToInvite.length?mi('pcg','👥 Add to group'):''):rel=='none'?mi('pca','➕ Add friend'):rel=='sent'?'<div class="pmi" style="opacity:.6;cursor:default">⏳ Request sent</div>':rel=='incoming'?mi('pcy','✅ Accept request'):mi('pce','✏️ Edit profile')+mi('pcv','🖼️ Change cover'))+mi('pcd','⬇️ Download profile card')+(mineP?'':mi('pcb',(C.blocked.includes(uid)?'🔓 Unblock':'🚫 Block'),1))+mi('pcx','✕ Close');
+ const c=X.modal(`<div class="pcard ${jn.years>=1?'anvc':''} ${i>=8?'lx'+i:''}" style="border-radius:20px;position:relative;padding-bottom:6px"><div class="fxc ${i>=5?'shm':''}">${X.coverHtml(u.cover,160)}</div>
+ <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px;margin-top:-46px;position:relative;z-index:3"><div id="pvav" style="cursor:zoom-in">${fxAv(uid,u,80)}</div>${jn.years>=1?`<span class="anv">${jn.years} year${jn.years>1?'s':''} with Studio</span>`:''}</div>
+ <div style="padding:8px 16px 0"><h3 style="margin:2px 0 0;font-family:'Playfair Display',serif;font-size:24px">${esc(u.name)}</h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><span style="color:var(--mute);font-size:13px">@${esc(u.handle)}</span><span class="chip">${LEVELS[i][1]} Lv ${i+1} ${LEVELS[i][2]}</span><span class="chip">⚡ ${u.xp||0} XP</span></div>
+ ${jn.txt?`<div style="font-size:12px;color:var(--mute);margin-top:8px">${esc(jn.txt)}</div>`:''}${u.bio?`<div class="pbio">${esc(u.bio)}</div>`:''}</div>
+ <div style="display:flex;justify-content:flex-end;padding:12px 12px 6px"><button class="btn s pdots" id="pcm" aria-label="Menu">⋯</button></div>
+ <div class="pmenu" id="pmn" style="display:none">${items}</div></div>`);
+ const b=id=>document.getElementById(id),mn=b('pmn');
+ b('pcm').onclick=e=>{e.stopPropagation();mn.style.display=mn.style.display=='none'?'block':'none'};
+ const card=document.querySelector('#dlg .pcard');if(card)card.onclick=e=>{if(!e.target.closest('#pcm,#pmn'))mn.style.display='none'};
+ b('pcx').onclick=c;
+ b('pvav').onclick=()=>{if(!u.avatar)return toast('No photo yet');c();const z=X.modal(`<img src="${esc(u.avatar)}" alt="" style="width:100%;border-radius:18px;display:block"><div style="text-align:center;margin-top:8px;font-weight:700">${esc(u.name)}</div><div class="row"><button class="btn s" id="pzx">Close</button></div>`);$('#pzx').onclick=z};
+ if(b('pcd'))b('pcd').onclick=()=>{mn.style.display='none';toast('Making your card…');saveCardImage(u).catch(()=>toast('Could not make the picture'))};
  if(b('pcc'))b('pcc').onclick=()=>{c();G.sub='fr';G.gid=null;go('friends');X.openChat(fr)};
  if(b('pcn'))b('pcn').onclick=()=>{c();X.setNick(uid)};
  if(b('pca'))b('pca').onclick=async()=>{await X.sendReq(uid);c()};
  if(b('pcy'))b('pcy').onclick=async()=>{try{await F().updateDoc(F().doc(db(),'friendships',pid),{status:'accepted'});c();toast('You are friends now 🤝')}catch(e){toast(X.msg(e))}};
  if(b('pce'))b('pce').onclick=()=>{c();X.editProfile()};
  if(b('pcv'))b('pcv').onclick=()=>{c();coverPhoto()};
- if(b('pcs'))b('pcs').onclick=()=>{c();songEditor()};
  if(b('pcb'))b('pcb').onclick=()=>{c();if(C.blocked.includes(uid)){C.blocked=C.blocked.filter(x=>x!=uid);DB.set('blocked',C.blocked);toast('Unblocked');if(tab=='feed')X.drawPosts()}else X.blockUser(uid)};
  if(b('pcg'))b('pcg').onclick=()=>{c();const m=X.modal(`<h3>👥 Add ${esc(u.name)} to…</h3><div style="max-height:44vh;overflow:auto">${groupsToInvite.map(x=>`<div class="item" style="align-items:center"><div style="display:flex;gap:10px;align-items:center">${gicon(x,38)}<b>${esc(x.name)}</b></div><button class="btn" data-ag="${x.id}">Add</button></div>`).join('')}</div><div class="row"><button class="btn s" id="agx">Done</button></div>`);$('#agx').onclick=m;document.querySelectorAll('[data-ag]').forEach(k=>k.onclick=async()=>{k.disabled=true;try{await addMember(k.dataset.ag,uid);k.textContent='Added ✓'}catch(e){k.disabled=false;toast(X.msg(e))}})}}
 C.pc=profileCard;
+
 
 
 
@@ -479,9 +515,8 @@ function myCard(){const u=C.me,i=lvl(u.xp||0),nl=Math.max(0,Math.ceil(((u.nameCh
  <div style="padding:0 16px 16px"><div style="display:flex;align-items:flex-end;justify-content:space-between;margin-top:-44px"><div style="position:relative"><div id="mpav" style="cursor:zoom-in">${fxAv(me(),u,84)}</div><button id="mpcam" style="z-index:5;position:absolute;right:-2px;bottom:-2px;width:32px;height:32px;border-radius:50%;border:2px solid var(--card);background:var(--gold);color:#fff;font-size:15px;cursor:pointer;padding:0">📷</button></div><button class="btn s" id="mped">✏️ Edit</button></div>
  <h3 style="margin:10px 0 0;font-family:'Playfair Display',serif">${esc(u.name)}</h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px"><span style="color:var(--mute)">@${esc(u.handle)}</span><span class="chip" id="mplv" style="user-select:none">${LEVELS[i][1]} Lv ${i+1} ${LEVELS[i][2]}</span><span class="chip">⚡ ${u.xp||0} XP</span></div>
  ${(()=>{const j=joined(u);return (j.txt?`<div style="font-size:12px;color:var(--mute);margin-top:6px">📅 ${esc(j.txt)}</div>`:'')+(j.years>=1?`<div style="margin-top:6px"><span class="anv">🎂 ${j.years} year${j.years>1?'s':''} with Studio</span></div>`:'')})()}<p style="margin:10px 0 0;font-size:14px">${u.bio?esc(u.bio):'<span style="color:var(--mute)">No bio yet. Tap Edit to add one.</span>'}</p>
- ${songHtml(u)}<div class="row" style="margin-top:10px"><button class="btn s" id="mpsong">🎵 ${songOf(u)?'Change song':'Add a song'}</button></div>
  <p style="margin:10px 0 0;font-size:12px;color:var(--mute)">Photo: change any time · Name: once every 12 days${nl?` (locked ${nl} more)`:''} · Username: once every 30 days${hl?` (locked ${hl} more)`:''}</p></div></div>`}
-function bindMy(){const q=id=>document.getElementById(id);if(!q('mpcov'))return;q('mpcov').onclick=coverPhoto;if(q('mplv'))q('mplv').onclick=secretTap;if(q('mpsong'))q('mpsong').onclick=songEditor;q('mpcam').onclick=X.changePhoto;q('mped').onclick=X.editProfile;
+function bindMy(){const q=id=>document.getElementById(id);if(!q('mpcov'))return;q('mpcov').onclick=coverPhoto;if(q('mplv'))q('mplv').onclick=secretTap;q('mpcam').onclick=X.changePhoto;q('mped').onclick=X.editProfile;
  q('mpav').onclick=()=>{const u=C.me;if(!u.avatar)return X.changePhoto();const c=X.modal(`<img src="${esc(u.avatar)}" alt="" style="width:100%;border-radius:18px;display:block"><div class="row"><button class="btn s" id="mpz">Close</button></div>`);$('#mpz').onclick=c}}
 const _vm=V.more;V.more=function(){const b=_vm();return(C.user&&C.me)?myCard()+b:b};
 // ---------- wiring ----------
