@@ -45,28 +45,35 @@ body:has(.fschat){overflow:hidden}
 .gcard .item{border-bottom:1px solid var(--line)}.gcard .item:last-child{border-bottom:0}
 .gsec{font:700 12px Quicksand,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.8px;margin:16px 4px 0}
 .gdz{width:100%;border:0;background:none;color:var(--danger);font:700 15px Quicksand,sans-serif;padding:12px;cursor:pointer}
+.rdot{display:inline-block;width:8px;height:8px;border-radius:50%;background:#E5484D;margin-left:6px;vertical-align:middle}.rdot.sn{background:#9aa0a6}.ubc.rd{background:#E5484D;box-shadow:0 0 0 3px #e5484d33}.ubc.sn{background:#9aa0a6;box-shadow:0 0 0 3px #9aa0a633}
 .ubc{display:inline-block;width:12px;height:12px;border-radius:50%;background:#25B866;box-shadow:0 0 0 3px #25b86633}
 .ubw{display:inline-flex;align-items:center;flex:none;min-width:12px}
 .ubd{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:#25B866;color:#fff;font:700 11px/18px Quicksand,sans-serif;text-align:center;padding:0 5px;margin-left:6px;vertical-align:middle}`;document.head.appendChild(fst);
 
 // ---------- unread message circles ----------
-const UB={last:{},uns:{}},DOT='<span class="ubc"></span>';
+const UB={last:{},uns:{},rd:{},rdu:{},wrote:{}},DOT='<span class="ubc"></span>',RDOT='<span class="ubc rd"></span>',GDOT='<span class="ubc sn"></span>';
 const seenMap=()=>DB.get('chatseen',{});
 function baseT(){let b=DB.get('ubase',0);if(!b){b=Date.now();DB.set('ubase',b)}return b}
 function markSeen(id,t){const s=seenMap();if((s[id]||0)<t){s[id]=t;DB.set('chatseen',s)}}
 function isUnread(id){const l=UB.last[id];if(!l||l.from==me())return false;return l.at>(seenMap()[id]||baseT())}
+function othersOf(id){const g=G.groups.find(x=>x.id==id);if(g)return(g.members||[]).filter(u=>u!=me());const f=C.fr.find(x=>x.id==id);return f?(f.users||[]).filter(u=>u!=me()):[]}
+function readAtMin(id){const o=othersOf(id);if(!o.length)return 0;const r=UB.rd[id]||{};return Math.min(...o.map(u=>r[u]||0))}
+C.rdAt=readAtMin;
+C.paintDots=()=>{const id=C.chat?C.chat.pid:G.gid;if(!id)return;const t=readAtMin(id);document.querySelectorAll('.rdot').forEach(d=>d.classList.toggle('sn',t>=+d.dataset.rdt))};
+function outDot(id){if(isUnread(id))return DOT;const l=UB.last[id];if(l&&l.from==me())return readAtMin(id)>=l.at?GDOT:RDOT;return''}
 function syncLast(){const want={};C.fr.filter(f=>f.status=='accepted').forEach(f=>want[f.id]=['friendships',f.id,'messages']);G.groups.forEach(g=>want[g.id]=['groups',g.id,'messages']);
- Object.keys(UB.uns).forEach(id=>{if(!want[id]){try{UB.uns[id]()}catch{}delete UB.uns[id];delete UB.last[id]}});
- Object.keys(want).forEach(id=>{if(UB.uns[id])return;UB.uns[id]=F().onSnapshot(F().query(F().collection(db(),...want[id]),F().orderBy('at','desc'),F().limit(1)),s=>{const d=s.docs[0];if(!d){delete UB.last[id];paintUnread();return}const x=d.data();UB.last[id]={from:x.from,at:x.at?X.ms(x.at):Date.now()};paintUnread()},()=>{})})}
+ Object.keys(UB.uns).forEach(id=>{if(!want[id]){try{UB.uns[id]()}catch{}try{UB.rdu[id]&&UB.rdu[id]()}catch{}delete UB.uns[id];delete UB.rdu[id];delete UB.last[id];delete UB.rd[id]}});
+ Object.keys(want).forEach(id=>{if(!UB.rdu[id])UB.rdu[id]=F().onSnapshot(F().query(F().collection(db(),'reads'),F().where('chat','==',id)),s=>{const r={};s.docs.forEach(d=>{const x=d.data();r[x.uid]=x.at?X.ms(x.at):Date.now()});UB.rd[id]=r;paintUnread();C.paintDots()},()=>{});if(UB.uns[id])return;UB.uns[id]=F().onSnapshot(F().query(F().collection(db(),...want[id]),F().orderBy('at','desc'),F().limit(1)),s=>{const d=s.docs[0];if(!d){delete UB.last[id];paintUnread();return}const x=d.data();UB.last[id]={from:x.from,at:x.at?X.ms(x.at):Date.now()};paintUnread()},()=>{})})}
 function paintUnread(){if(!C.user||!C.me)return;const open=C.chat?C.chat.pid:G.gid;if(open&&UB.last[open])markSeen(open,UB.last[open].at);
+ if(open&&UB.last[open]&&UB.last[open].from!=me()&&UB.last[open].at>(UB.wrote[open]||0)){UB.wrote[open]=UB.last[open].at;F().setDoc(F().doc(db(),'reads',open+'_'+me()),{chat:open,uid:me(),at:F().serverTimestamp()}).catch(()=>{})}
  let n=0;Object.keys(UB.last).forEach(id=>{if(isUnread(id))n++});
- document.querySelectorAll('[data-ub]').forEach(e=>{e.innerHTML=isUnread(e.dataset.ub)?DOT:''});
- document.querySelectorAll('[data-og]').forEach(r=>{let b=r.querySelector('.ubw');if(!b){b=document.createElement('span');b.className='ubw';b.dataset.ub=r.dataset.og;r.insertBefore(b,r.lastElementChild)}b.innerHTML=isUnread(r.dataset.og)?DOT:''});
- const fb=document.querySelector('#nav button[data-k="friends"]');if(fb){let t=fb.querySelector('.ubd');if(n){if(!t){t=document.createElement('span');t.className='ubd';fb.appendChild(t)}t.textContent=n>9?'9+':n}else if(t)t.remove()}}
+ document.querySelectorAll('[data-ub]').forEach(e=>{e.innerHTML=outDot(e.dataset.ub)});
+ document.querySelectorAll('[data-og]').forEach(r=>{let b=r.querySelector('.ubw');if(!b){b=document.createElement('span');b.className='ubw';b.dataset.ub=r.dataset.og;r.insertBefore(b,r.lastElementChild)}b.innerHTML=outDot(r.dataset.og)});
+ const fb=document.querySelector('#nav button[data-k="friends"]');if(fb){let t=fb.querySelector('.ubd');if(n){if(!t){t=document.createElement('span');t.className='ubd';fb.appendChild(t)}t.textContent=n>9?'9+':n}else if(t)t.remove()}C.paintDots()}
 setInterval(()=>{if(C.user&&C.me){try{syncLast();paintUnread()}catch{}}},1200);
 
 // ---------- lifecycle ----------
-function reset(){[G.unG,G.unS,G.unM,G.unA,G.unMail,G.unP].forEach(f=>{try{f&&f()}catch{}});G.unP=null;if(G.unSv){try{G.unSv()}catch{}G.unSv=null}C.saved=new Set();Object.values(UB.uns).forEach(f=>{try{f()}catch{}});UB.uns={};UB.last={};G.admin=false;G.banned=false;G.poll=null;G.myVote=null;Object.values(G.rqU).forEach(f=>{try{f()}catch{}});G.rqU={};G.reqs={};G.unG=G.unS=G.unM=G.unA=G.unMail=null;G.groups=[];G.sparks=[];G.ann=[];G.mail=[];G.gid=null;G.msgs=[];G.u=null;SV.open=false;paintMail()}
+function reset(){[G.unG,G.unS,G.unM,G.unA,G.unMail,G.unP].forEach(f=>{try{f&&f()}catch{}});G.unP=null;if(G.unSv){try{G.unSv()}catch{}G.unSv=null}C.saved=new Set();Object.values(UB.uns).forEach(f=>{try{f()}catch{}});Object.values(UB.rdu).forEach(f=>{try{f()}catch{}});UB.uns={};UB.last={};UB.rd={};UB.rdu={};UB.wrote={};G.admin=false;G.banned=false;G.poll=null;G.myVote=null;Object.values(G.rqU).forEach(f=>{try{f()}catch{}});G.rqU={};G.reqs={};G.unG=G.unS=G.unM=G.unA=G.unMail=null;G.groups=[];G.sparks=[];G.ann=[];G.mail=[];G.gid=null;G.msgs=[];G.u=null;SV.open=false;paintMail()}
 function start(){G.u=C.user;
  G.unG=F().onSnapshot(F().query(F().collection(db(),'groups'),F().where('members','array-contains',me())),s=>{G.groups=s.docs.map(d=>({id:d.id,...d.data()}));G.groups.sort((a,b)=>X.ms(b.at)-X.ms(a.at));X.need(G.groups.flatMap(g=>g.members||[]));syncReq();paintMail();
   if(G.gid&&!cur()){closeG(true);toast('You are no longer in that group')}else{const sc=document.querySelector('[data-sub="gr"]');if(sc)sc.textContent='💬 Groups ('+G.groups.length+')';if(G.gid&&tab=='friends'&&!document.getElementById('gml')&&!C.chat)render();else{drawGList();drawGHead();drawGMsgs()}}},e=>toast(X.msg(e)));
@@ -172,8 +179,8 @@ function drawGMsgs(){const e=document.getElementById('gml'),g=cur();if(!e||!g)re
   else{const inner=(x.kind=='img'&&x.img?`<img src="${esc(x.img)}" alt="photo" data-zoom="${x.id}" style="max-width:100%;border-radius:12px;display:block;cursor:zoom-in">`:'')+(x.kind=='work'?`<div style="font-size:11px;font-weight:700;opacity:.8">📝 Shared work</div>`:'')+(x.text?`<div>${C.lk(esc(x.text))}${x.edited?' <small style="opacity:.65">(edited)</small>':''}</div>`:'');
    body=`<div class="b ${mine?'me':'bot'}" style="max-width:100%${x.kind=='work'?';border-left:4px solid var(--gold)':''}">${inner}</div>`}
   const tools=!x.deleted&&(mine||adm)?`<div style="font-size:13px;text-align:${mine?'right':'left'}">${mine&&x.kind=='text'?`<span data-gedit="${x.id}" style="cursor:pointer;padding:4px">✏️</span>`:''}<span data-gdel="${x.id}" style="cursor:pointer;padding:4px">🗑️</span></div>`:'';
-  return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:84%">${mine?'':`<div style="font-size:12px;margin:0 0 2px 4px;cursor:pointer" data-gvp="${x.from}"><b>${esc(uname(x.from))}</b>${r.title?` <span class="chip" style="padding:1px 7px;font-size:10px">${esc(r.title)}</span>`:''}${x.from==g.owner?' 👑':r.rank=='admin'?' 🛡️':''}</div>`}${body}${tools}</div>`}).join(''):'<div class="empty">Say hi 👋</div>';
- e.scrollTop=e.scrollHeight;
+  return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:84%">${mine?'':`<div style="font-size:12px;margin:0 0 2px 4px;cursor:pointer" data-gvp="${x.from}"><b>${esc(uname(x.from))}</b>${r.title?` <span class="chip" style="padding:1px 7px;font-size:10px">${esc(r.title)}</span>`:''}${x.from==g.owner?' 👑':r.rank=='admin'?' 🛡️':''}</div>`}${body}${mine&&!x.deleted?`<div style="text-align:right;line-height:1"><span class="rdot" data-rdt="${X.ms(x.at)}"></span></div>`:''}${tools}</div>`}).join(''):'<div class="empty">Say hi 👋</div>';
+ e.scrollTop=e.scrollHeight;C.paintDots();
  e.querySelectorAll('[data-gvp]').forEach(b=>b.onclick=()=>X.viewProfile(b.dataset.gvp));
  e.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{const x=G.msgs.find(k=>k.id==b.dataset.zoom);if(!x)return;const c=X.modal(`<div class="fsm" style="justify-content:center"><img src="${esc(x.img)}" alt="photo" style="width:100%;max-height:82vh;object-fit:contain;display:block"><div class="row" style="justify-content:center;margin-top:14px"><button class="btn s" id="gzx">Close</button></div></div>`);$('#gzx').onclick=c});
  e.querySelectorAll('[data-gedit]').forEach(b=>b.onclick=async()=>{const x=G.msgs.find(k=>k.id==b.dataset.gedit);const v=await dialog({title:'Edit message',input:1,value:x.text,ok:'Save',cancel:1});if(v===null||!v.trim()||v.trim()==x.text)return;try{await F().updateDoc(F().doc(db(),'groups',G.gid,'messages',x.id),{text:v.trim().slice(0,1000),edited:true})}catch(er){toast(X.msg(er))}});
