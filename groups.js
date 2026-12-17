@@ -27,8 +27,46 @@ function shrink(file,max,q,limit,cb){const r=new FileReader();r.onerror=()=>cb(n
  cb(out.length<=limit?out:null)};im.src=r.result};r.readAsDataURL(file)}
 function pickPhoto(max,q,limit,cb){const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>{const f=i.files&&i.files[0];if(!f)return;shrink(f,max,q,limit,d=>d?cb(d):toast('Could not shrink that photo'))};i.click()}
 async function users(ids){await Promise.all([...new Set(ids)].map(async id=>{if(C.users[id])return;try{const s=await F().getDoc(F().doc(db(),'users',id));if(s.exists())C.users[id]=s.data()}catch{}}))}
+const fst=document.createElement('style');fst.textContent=`.fschat{position:fixed;inset:0;z-index:8;margin:0!important;border-radius:0!important;border:0!important;box-shadow:none!important;display:flex!important;flex-direction:column;background:var(--bg);padding:calc(env(safe-area-inset-top,0px) + 10px) 12px 10px!important;height:100dvh;max-height:100dvh;box-sizing:border-box}
+.fschat .chat{flex:1 1 auto;min-height:0!important;max-height:none!important;margin:10px -12px!important;border-radius:0!important;overflow:auto;overscroll-behavior:contain;padding:12px!important}
+.fschat .row{flex-shrink:0}
+body:has(.fschat){overflow:hidden}
+.ov:has(.fsm),.ov:has(.fsp){padding:0}
+.ov:has(.fsm) .dlg,.ov:has(.fsp) .dlg{max-width:none;width:100%;height:100%;max-height:none;border-radius:0;padding:0;display:flex;flex-direction:column;overflow:hidden;box-shadow:none}
+.ov:has(.fsm) .dlg{background:#000;color:#fff}
+.fsm,.fsp{flex:1;min-height:0;display:flex;flex-direction:column;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px calc(env(safe-area-inset-bottom,0px) + 14px);box-sizing:border-box}
+.fsm h3,.fsm .item{color:#fff}
+.gtr{display:flex;gap:10px;justify-content:center;margin:14px 0}
+.gt{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;color:var(--deep);cursor:pointer;min-width:74px;font-family:inherit}
+.gt span{width:54px;height:54px;border-radius:50%;background:var(--soft);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:22px}
+.gt small{font-size:12px;font-weight:700}
+.gt:active span{transform:scale(.94)}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:8px 14px;margin:10px 0}
+.gcard .item{border-bottom:1px solid var(--line)}.gcard .item:last-child{border-bottom:0}
+.gsec{font:700 12px Quicksand,sans-serif;color:var(--mute);text-transform:uppercase;letter-spacing:.8px;margin:16px 4px 0}
+.gdz{width:100%;border:0;background:none;color:var(--danger);font:700 15px Quicksand,sans-serif;padding:12px;cursor:pointer}
+.ubc{display:inline-block;width:12px;height:12px;border-radius:50%;background:#25B866;box-shadow:0 0 0 3px #25b86633}
+.ubw{display:inline-flex;align-items:center;flex:none;min-width:12px}
+.ubd{display:inline-block;min-width:18px;height:18px;border-radius:9px;background:#25B866;color:#fff;font:700 11px/18px Quicksand,sans-serif;text-align:center;padding:0 5px;margin-left:6px;vertical-align:middle}`;document.head.appendChild(fst);
+
+// ---------- unread message circles ----------
+const UB={last:{},uns:{}},DOT='<span class="ubc"></span>';
+const seenMap=()=>DB.get('chatseen',{});
+function baseT(){let b=DB.get('ubase',0);if(!b){b=Date.now();DB.set('ubase',b)}return b}
+function markSeen(id,t){const s=seenMap();if((s[id]||0)<t){s[id]=t;DB.set('chatseen',s)}}
+function isUnread(id){const l=UB.last[id];if(!l||l.from==me())return false;return l.at>(seenMap()[id]||baseT())}
+function syncLast(){const want={};C.fr.filter(f=>f.status=='accepted').forEach(f=>want[f.id]=['friendships',f.id,'messages']);G.groups.forEach(g=>want[g.id]=['groups',g.id,'messages']);
+ Object.keys(UB.uns).forEach(id=>{if(!want[id]){try{UB.uns[id]()}catch{}delete UB.uns[id];delete UB.last[id]}});
+ Object.keys(want).forEach(id=>{if(UB.uns[id])return;UB.uns[id]=F().onSnapshot(F().query(F().collection(db(),...want[id]),F().orderBy('at','desc'),F().limit(1)),s=>{const d=s.docs[0];if(!d){delete UB.last[id];paintUnread();return}const x=d.data();UB.last[id]={from:x.from,at:x.at?X.ms(x.at):Date.now()};paintUnread()},()=>{})})}
+function paintUnread(){if(!C.user||!C.me)return;const open=C.chat?C.chat.pid:G.gid;if(open&&UB.last[open])markSeen(open,UB.last[open].at);
+ let n=0;Object.keys(UB.last).forEach(id=>{if(isUnread(id))n++});
+ document.querySelectorAll('[data-ub]').forEach(e=>{e.innerHTML=isUnread(e.dataset.ub)?DOT:''});
+ document.querySelectorAll('[data-og]').forEach(r=>{let b=r.querySelector('.ubw');if(!b){b=document.createElement('span');b.className='ubw';b.dataset.ub=r.dataset.og;r.insertBefore(b,r.lastElementChild)}b.innerHTML=isUnread(r.dataset.og)?DOT:''});
+ const fb=document.querySelector('#nav button[data-k="friends"]');if(fb){let t=fb.querySelector('.ubd');if(n){if(!t){t=document.createElement('span');t.className='ubd';fb.appendChild(t)}t.textContent=n>9?'9+':n}else if(t)t.remove()}}
+setInterval(()=>{if(C.user&&C.me){try{syncLast();paintUnread()}catch{}}},1200);
+
 // ---------- lifecycle ----------
-function reset(){[G.unG,G.unS,G.unM,G.unA,G.unMail,G.unP].forEach(f=>{try{f&&f()}catch{}});G.unP=null;if(G.unSv){try{G.unSv()}catch{}G.unSv=null}C.saved=new Set();G.admin=false;G.banned=false;G.poll=null;G.myVote=null;Object.values(G.rqU).forEach(f=>{try{f()}catch{}});G.rqU={};G.reqs={};G.unG=G.unS=G.unM=G.unA=G.unMail=null;G.groups=[];G.sparks=[];G.ann=[];G.mail=[];G.gid=null;G.msgs=[];G.u=null;SV.open=false;paintMail()}
+function reset(){[G.unG,G.unS,G.unM,G.unA,G.unMail,G.unP].forEach(f=>{try{f&&f()}catch{}});G.unP=null;if(G.unSv){try{G.unSv()}catch{}G.unSv=null}C.saved=new Set();Object.values(UB.uns).forEach(f=>{try{f()}catch{}});UB.uns={};UB.last={};G.admin=false;G.banned=false;G.poll=null;G.myVote=null;Object.values(G.rqU).forEach(f=>{try{f()}catch{}});G.rqU={};G.reqs={};G.unG=G.unS=G.unM=G.unA=G.unMail=null;G.groups=[];G.sparks=[];G.ann=[];G.mail=[];G.gid=null;G.msgs=[];G.u=null;SV.open=false;paintMail()}
 function start(){G.u=C.user;
  G.unG=F().onSnapshot(F().query(F().collection(db(),'groups'),F().where('members','array-contains',me())),s=>{G.groups=s.docs.map(d=>({id:d.id,...d.data()}));G.groups.sort((a,b)=>X.ms(b.at)-X.ms(a.at));X.need(G.groups.flatMap(g=>g.members||[]));syncReq();paintMail();
   if(G.gid&&!cur()){closeG(true);toast('You are no longer in that group')}else{const sc=document.querySelector('[data-sub="gr"]');if(sc)sc.textContent='💬 Groups ('+G.groups.length+')';if(G.gid&&tab=='friends'&&!document.getElementById('gml')&&!C.chat)render();else{drawGList();drawGHead();drawGMsgs()}}},e=>toast(X.msg(e)));
@@ -69,20 +107,20 @@ function newSpark(){let bg=0,img='';
   const o={uid:me(),name:C.me.name,handle:C.me.handle,kind:img?'img':'text',text,bg,viewers:[],likedBy:[],at:F().serverTimestamp()};if(img)o.img=img;
   try{$('#snok').disabled=true;await F().addDoc(F().collection(db(),'sparks'),o);c();toast('Spark posted ✨');award(5,'Posted a spark ✨')}catch(e){$('#snok').disabled=false;toast(X.msg(e))}}}
 function openSpark(uid){const l=byUser()[uid]||[];if(!l.length)return;let i=l.findIndex(x=>uid==me()||!(x.viewers||[]).includes(me()));if(i<0)i=0;SV.open=true;SV.uid=uid;SV.i=i;SV.list=false;SV.del=false;
- X.modal('<div id="spc"></div>',()=>{SV.open=false});drawSpark()}
+ X.modal('<div id="spc" class="fsm"></div>',()=>{SV.open=false});drawSpark()}
 function drawSpark(){const box=document.getElementById('spc');if(!box){SV.open=false;return}
  const l=byUser()[SV.uid]||[];if(!l.length){window._dc&&window._dc();return}if(SV.i>=l.length)SV.i=l.length-1;if(SV.i<0)SV.i=0;const sp=l[SV.i],mine=sp.uid==me(),liked=(sp.likedBy||[]).includes(me());
  if(!mine&&!(sp.viewers||[]).includes(me())&&!SV.seen[sp.id]){SV.seen[sp.id]=1;F().updateDoc(F().doc(db(),'sparks',sp.id),{viewers:F().arrayUnion(me())}).catch(()=>{})}
  if(SV.list){const ids=[...new Set([...(sp.viewers||[]),...(sp.likedBy||[])])].filter(u=>u!=sp.uid);
-  box.innerHTML=`<h3>👁 Seen by ${(sp.viewers||[]).length} · ❤️ ${(sp.likedBy||[]).length}</h3><div style="max-height:50vh;overflow:auto">${ids.length?ids.map(u=>`<div class="item" style="align-items:center"><div style="display:flex;gap:10px;align-items:center;cursor:pointer" data-vp="${u}">${X.av(u,uname(u),38)}<b>${esc(uname(u))}</b></div><span>${(sp.likedBy||[]).includes(u)?'❤️':''}</span></div>`).join(''):'<div class="empty">Nobody yet</div>'}</div><div class="row"><button class="btn s" id="spb">Back</button></div>`;
+  box.innerHTML=`<h3>👁 Seen by ${(sp.viewers||[]).length} · ❤️ ${(sp.likedBy||[]).length}</h3><div style="flex:1;min-height:0;overflow:auto">${ids.length?ids.map(u=>`<div class="item" style="align-items:center"><div style="display:flex;gap:10px;align-items:center;cursor:pointer" data-vp="${u}">${X.av(u,uname(u),38)}<b>${esc(uname(u))}</b></div><span>${(sp.likedBy||[]).includes(u)?'❤️':''}</span></div>`).join(''):'<div class="empty">Nobody yet</div>'}</div><div class="row"><button class="btn s" id="spb">Back</button></div>`;
   users(ids).then(()=>{if(SV.list&&document.getElementById('spc')){box.querySelectorAll('[data-vp]').forEach(e=>{const u=e.dataset.vp;e.innerHTML=X.av(u,uname(u),38)+`<b>${esc(uname(u))}</b>`})}});
   $('#spb').onclick=()=>{SV.list=false;drawSpark()};box.querySelectorAll('[data-vp]').forEach(e=>e.onclick=()=>{window._dc&&window._dc();X.viewProfile(e.dataset.vp)});return}
- const body=sp.kind=='img'&&sp.img?`<div style="height:54vh;border-radius:18px;background:#111 url(${esc(sp.img)}) center/contain no-repeat;position:relative">${sp.text?`<div style="position:absolute;left:0;right:0;bottom:0;padding:12px;color:#fff;background:linear-gradient(transparent,#000a);border-radius:0 0 18px 18px">${esc(sp.text)}</div>`:''}</div>`:
- `<div style="height:54vh;border-radius:18px;display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;color:#fff;font:700 22px 'Playfair Display',serif;text-shadow:0 1px 6px #0006;word-break:break-word;background:linear-gradient(160deg,${(COV[sp.bg]||COV[6])[1]})">${esc(sp.text||'')}</div>`;
+ const body=sp.kind=='img'&&sp.img?`<div style="flex:1;min-height:0;border-radius:18px;background:#111 url(${esc(sp.img)}) center/contain no-repeat;position:relative">${sp.text?`<div style="position:absolute;left:0;right:0;bottom:0;padding:12px;color:#fff;background:linear-gradient(transparent,#000a);border-radius:0 0 18px 18px">${esc(sp.text)}</div>`:''}</div>`:
+ `<div style="flex:1;min-height:0;border-radius:18px;display:flex;align-items:center;justify-content:center;text-align:center;padding:22px;color:#fff;font:700 22px 'Playfair Display',serif;text-shadow:0 1px 6px #0006;word-break:break-word;background:linear-gradient(160deg,${(COV[sp.bg]||COV[6])[1]})">${esc(sp.text||'')}</div>`;
  box.innerHTML=`<div style="display:flex;gap:4px;margin-bottom:8px">${l.map((x,k)=>`<div style="flex:1;height:4px;border-radius:3px;background:${k<=SV.i?'var(--gold)':'var(--line)'}"></div>`).join('')}</div>
  <div style="display:flex;gap:10px;align-items:center;margin-bottom:8px;cursor:pointer" id="sph">${X.av(sp.uid,uname(sp.uid,sp.name),36)}<div><b>${esc(mine?'You':uname(sp.uid,sp.name))}</b><div style="font-size:11px;color:var(--mute)">${X.ago(X.ms(sp.at))}</div></div></div>
- <div id="spbody" style="cursor:pointer">${body}</div>
- <div class="row" style="justify-content:space-between">${mine?`<button class="btn s" id="spseen">👁 ${(sp.viewers||[]).length} · ❤️ ${(sp.likedBy||[]).length}</button><button class="btn d" id="spdel">${SV.del?'Tap again to delete':'🗑️ Delete'}</button>`:`<button class="btn ${liked?'':'s'}" id="splike">${liked?'❤️ Liked':'🤍 Like'} · ${(sp.likedBy||[]).length}</button>`}<button class="btn s" id="spx">Close</button></div>`;
+ <div id="spbody" style="cursor:pointer;flex:1;min-height:0;display:flex;flex-direction:column">${body}</div>
+ <div class="row" style="justify-content:space-between;margin-top:10px">${mine?`<button class="btn s" id="spseen">👁 ${(sp.viewers||[]).length} · ❤️ ${(sp.likedBy||[]).length}</button><button class="btn d" id="spdel">${SV.del?'Tap again to delete':'🗑️ Delete'}</button>`:`<button class="btn ${liked?'':'s'}" id="splike">${liked?'❤️ Liked':'🤍 Like'} · ${(sp.likedBy||[]).length}</button>`}<button class="btn s" id="spx">Close</button></div>`;
  $('#spx').onclick=()=>window._dc&&window._dc();
  $('#sph').onclick=()=>{window._dc&&window._dc();X.viewProfile(sp.uid)};
  $('#spbody').onclick=e=>{const r=e.currentTarget.getBoundingClientRect();if(e.clientX-r.left<r.width/2){if(SV.i>0){SV.i--;SV.del=false;drawSpark()}}else if(SV.i<l.length-1){SV.i++;SV.del=false;drawSpark()}else window._dc&&window._dc()};
@@ -120,11 +158,11 @@ function openG(id){closeM();G.gid=id;G.msgs=[];G.pick='';
 function closeM(){if(G.unM){try{G.unM()}catch{}G.unM=null}}
 function closeG(quiet){closeM();G.gid=null;G.msgs=[];if(!quiet||['friends'].includes(tab))render()}
 function chatHtml(){const g=cur();if(!g)return '';
- return `<div class="card" style="padding:12px"><div style="display:flex;gap:10px;align-items:center"><button class="btn s" id="gback">‹</button><div id="ghead" style="display:flex;gap:10px;align-items:center;flex:1;cursor:pointer;min-width:0"></div></div>
- <div class="chat" id="gml" style="margin:10px 0;border-radius:16px;padding:10px;max-height:50vh;min-height:200px;background:${wallCss(g).replace(/"/g,'')}"></div>
+ return `<div class="card fschat"><div style="display:flex;gap:10px;align-items:center"><button class="btn s" id="gback">‹</button><div id="ghead" style="display:flex;gap:10px;align-items:center;flex:1;cursor:pointer;min-width:0"></div></div>
+ <div class="chat" id="gml" style="background:${wallCss(g).replace(/"/g,'')}"></div>
  <div id="gpick" style="display:none;margin-bottom:8px"></div>
- <div class="row" style="margin:0 0 8px"><button class="btn s" id="gemo">😊 Emoji</button><button class="btn s" id="gstk">🏷️ Stickers</button><button class="btn s" id="gimg">📷 Photo</button><button class="btn s" id="gwork">📝 Share work</button>${canEdit(g,me())?'<button class="btn s" id="gwall">🖼️ Wallpaper</button>':''}</div>
- ${g.adminOnly&&!isAdmin(g,me())?'<div class="empty" style="padding:10px 0">🔒 Only admins can send messages in this group.</div>':'<div class="row" style="flex-wrap:nowrap;margin:0"><input id="gi" placeholder="Message" maxlength="1000"><button class="btn" id="gsend">Send</button></div>'}</div>`}
+ <div class="row" id="gtools" style="margin:0 0 8px;display:none"><button class="btn s" id="gemo">😊 Emoji</button><button class="btn s" id="gstk">🏷️ Stickers</button><button class="btn s" id="gimg">📷 Photo</button><button class="btn s" id="gwork">📝 Share work</button>${canEdit(g,me())?'<button class="btn s" id="gwall">🖼️ Wallpaper</button>':''}</div>
+ ${g.adminOnly&&!isAdmin(g,me())?'<div class="empty" style="padding:10px 0">🔒 Only admins can send messages in this group.</div>':'<div class="row" style="flex-wrap:nowrap;margin:0"><button class="btn s" id="gplus" aria-label="More" style="padding:10px 14px;font-size:18px;line-height:1">＋</button><input id="gi" placeholder="Message" maxlength="1000"><button class="btn" id="gsend">Send</button></div>'}</div>`}
 function drawGHead(){const e=document.getElementById('ghead'),g=cur();if(!e||!g)return;e.innerHTML=`${gicon(g,40)}<div style="min-width:0"><b>${esc(g.name)}</b><div style="color:var(--mute);font-size:11px">${(g.members||[]).length} members · tap for info</div></div>`;
  const bg=document.getElementById('gml');if(bg)bg.style.background=wallCss(g)}
 function drawGMsgs(){const e=document.getElementById('gml'),g=cur();if(!e||!g)return;const m=me(),adm=isAdmin(g,m);
@@ -137,7 +175,7 @@ function drawGMsgs(){const e=document.getElementById('gml'),g=cur();if(!e||!g)re
   return `<div style="align-self:${mine?'flex-end':'flex-start'};max-width:84%">${mine?'':`<div style="font-size:12px;margin:0 0 2px 4px;cursor:pointer" data-gvp="${x.from}"><b>${esc(uname(x.from))}</b>${r.title?` <span class="chip" style="padding:1px 7px;font-size:10px">${esc(r.title)}</span>`:''}${x.from==g.owner?' 👑':r.rank=='admin'?' 🛡️':''}</div>`}${body}${tools}</div>`}).join(''):'<div class="empty">Say hi 👋</div>';
  e.scrollTop=e.scrollHeight;
  e.querySelectorAll('[data-gvp]').forEach(b=>b.onclick=()=>X.viewProfile(b.dataset.gvp));
- e.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{const x=G.msgs.find(k=>k.id==b.dataset.zoom);if(!x)return;const c=X.modal(`<img src="${esc(x.img)}" alt="photo" style="width:100%;border-radius:16px;display:block"><div class="row"><button class="btn s" id="gzx">Close</button></div>`);$('#gzx').onclick=c});
+ e.querySelectorAll('[data-zoom]').forEach(b=>b.onclick=()=>{const x=G.msgs.find(k=>k.id==b.dataset.zoom);if(!x)return;const c=X.modal(`<div class="fsm" style="justify-content:center"><img src="${esc(x.img)}" alt="photo" style="width:100%;max-height:82vh;object-fit:contain;display:block"><div class="row" style="justify-content:center;margin-top:14px"><button class="btn s" id="gzx">Close</button></div></div>`);$('#gzx').onclick=c});
  e.querySelectorAll('[data-gedit]').forEach(b=>b.onclick=async()=>{const x=G.msgs.find(k=>k.id==b.dataset.gedit);const v=await dialog({title:'Edit message',input:1,value:x.text,ok:'Save',cancel:1});if(v===null||!v.trim()||v.trim()==x.text)return;try{await F().updateDoc(F().doc(db(),'groups',G.gid,'messages',x.id),{text:v.trim().slice(0,1000),edited:true})}catch(er){toast(X.msg(er))}});
  e.querySelectorAll('[data-gdel]').forEach(b=>b.onclick=async()=>{const x=G.msgs.find(k=>k.id==b.dataset.gdel);if(!await dialog({title:'Delete message?',text:'It will show as deleted for everyone in the group.',ok:'Delete',cancel:1}))return;const u={text:'',deleted:true};if(x.img)u.img=F().deleteField();try{await F().updateDoc(F().doc(db(),'groups',G.gid,'messages',x.id),u)}catch(er){toast(X.msg(er))}})}
 async function sendG(kind,text,img){const o={from:me(),kind,text:text||'',at:F().serverTimestamp()};if(img)o.img=img;try{await F().addDoc(F().collection(db(),'groups',G.gid,'messages'),o)}catch(e){toast(X.msg(e))}}
@@ -147,7 +185,7 @@ function togglePick(kind){const p=$('#gpick');if(!p)return;if(G.pick==kind){G.pi
 function shareWork(){const list=(typeof ideas!=='undefined'?ideas:[]).slice(0,30);
  const c=X.modal(`<h3>📝 Share a work</h3><p style="font-size:13px;color:var(--mute);margin:0 0 6px">Pick one of your Vault ideas to share with the group.</p><div style="max-height:46vh;overflow:auto">${list.length?list.map((x,i)=>`<div class="item" style="cursor:pointer" data-wk="${i}"><div style="word-break:break-word">${esc(String(x.text).slice(0,160))}</div><span>➤</span></div>`).join(''):'<div class="empty">Your Vault is empty. Save an idea first.</div>'}</div><div class="row"><button class="btn s" id="wkx">Cancel</button></div>`);
  $('#wkx').onclick=c;document.querySelectorAll('[data-wk]').forEach(b=>b.onclick=()=>{const x=list[+b.dataset.wk];c();sendG('work',String(x.text).slice(0,1000));award(5,'Shared a work 📝')})}
-function bindChat(){const g=cur();if(!g)return;$('#gback').onclick=()=>closeG();$('#ghead').onclick=openInfo;drawGHead();drawGMsgs();
+function bindChat(){const g=cur();if(!g)return;$('#gback').onclick=()=>closeG();$('#ghead').onclick=openInfo;drawGHead();drawGMsgs();const gp=$('#gplus');if(gp)gp.onclick=()=>{const t=$('#gtools');t.style.display=t.style.display=='none'?'flex':'none'};
  const send=()=>{const i=$('#gi'),t=i.value.trim();if(!t)return;i.value='';sendG('text',t)};if($('#gsend')){$('#gsend').onclick=send;$('#gi').onkeydown=e=>e.key=='Enter'&&send()}
  const wl=$('#gwall');if(wl)wl.onclick=()=>pickPhoto(720,.72,110000,async d=>{try{await F().updateDoc(F().doc(db(),'groups',g.id),{wall:d});toast('Wallpaper updated ✨')}catch(e){toast(X.msg(e))}});
  $('#gemo').onclick=()=>togglePick('emo');$('#gstk').onclick=()=>togglePick('stk');$('#gwork').onclick=shareWork;
@@ -156,11 +194,15 @@ function bindChat(){const g=cur();if(!g)return;$('#gback').onclick=()=>closeG();
 async function openInfo(){const g=cur();if(!g)return;await users(g.members);const m=me(),adm=isAdmin(g,m),reqs=adm?(G.reqs[g.id]||[]):[];
  const rows=(g.members||[]).slice().sort((a,b)=>(a==g.owner?-1:b==g.owner?1:0)||(isAdmin(g,b)-isAdmin(g,a))).map(u=>{const r=rl(g,u);return `<div class="item" style="align-items:center"><div style="display:flex;gap:10px;align-items:center;cursor:pointer;min-width:0;flex:1" data-mp="${u}">${X.av(u,uname(u),40)}<div style="min-width:0"><b>${esc(uname(u))}${u==m?' (you)':''}</b><div style="font-size:12px;color:var(--mute)">${u==g.owner?'👑 Owner':r.rank=='admin'?'🛡️ Admin':'Member'}${r.title?' · '+esc(r.title):''}${r.canAdd&&u!=g.owner&&r.rank!='admin'?' · can add':''}${r.canEdit&&u!=g.owner&&r.rank!='admin'?' · can edit':''}</div></div></div>${adm&&u!=g.owner&&u!=m&&(g.owner==m||rl(g,u).rank!='admin')?`<button class="btn s" data-mg="${u}">⚙️</button>`:''}</div>`}).join('');
  const reqHtml=reqs.length?`<div style="margin-top:8px"><b style="font-size:13px">🔔 Join requests (${reqs.length})</b>${reqs.map(q=>`<div class="item" style="align-items:center"><div style="min-width:0"><b>${esc(q.name||'User')}</b><div style="font-size:12px;color:var(--mute)">@${esc(q.handle||'')}</div></div><div class="row" style="margin:0"><button class="btn" data-rq-ok="${q.id}">Accept</button><button class="btn s" data-rq-no="${q.id}">✕</button></div></div>`).join('')}</div>`:'';
- const codeHtml=g.code?`<div style="margin:8px auto 0;display:inline-flex;gap:8px;align-items:center;background:var(--soft);border-radius:12px;padding:6px 10px"><span style="font-size:12px;color:var(--mute)">Join code</span><b style="letter-spacing:2px">${esc(g.code)}</b><button class="btn s" id="gcp" style="padding:4px 10px">Copy</button></div>`:(g.owner==m?'<div><button class="btn s" id="gcg" style="margin-top:8px">🔑 Create join code</button></div>':'');
- const c=X.modal(`<div style="text-align:center">${gicon(g,72)}<h3 style="margin:8px 0 0">${esc(g.name)}</h3><div style="font-size:12px;color:var(--mute)">${(g.members||[]).length} members</div>${g.desc?`<p style="font-size:13px;margin:8px 0 0">${esc(g.desc)}</p>`:''}${codeHtml}</div>
- <div class="row" style="justify-content:center">${canAdd(g,m)?'<button class="btn" id="gadd">＋ Add friends</button><button class="btn s" id="ginv">✉️ Invite</button>':''}${canEdit(g,m)?'<button class="btn s" id="ged">🎨 Edit</button>':''}</div>${reqHtml}
- <div style="max-height:36vh;overflow:auto;margin-top:6px">${rows}</div>
- <div class="row">${g.owner==m?'<button class="btn d" id="gdl">Delete group</button>':'<button class="btn d" id="glv">Leave group</button>'}<button class="btn s" id="gcx">Close</button></div>`);
+ const codeHtml=g.code?`<div class="gcard" style="display:flex;align-items:center;gap:10px;justify-content:space-between"><div><div style="font-size:12px;color:var(--mute)">Join code</div><b style="letter-spacing:3px;font-size:18px">${esc(g.code)}</b></div><button class="btn s" id="gcp" style="padding:6px 14px">Copy</button></div>`:(g.owner==m?'<div class="gcard"><button class="btn s" id="gcg" style="width:100%">🔑 Create join code</button></div>':'');
+ const tile=(id,ic,t)=>`<button class="gt" id="${id}"><span>${ic}</span><small>${t}</small></button>`,nM=(g.members||[]).length;
+ const c=X.modal(`<div class="fsp"><div style="display:flex;align-items:center;gap:10px;margin-bottom:6px"><button class="btn s" id="gcx" style="padding:8px 14px">‹</button><b style="font-size:17px">Group info</b></div>
+ <div style="flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding-bottom:12px">
+ <div style="text-align:center;padding:10px 0 4px">${gicon(g,96)}<h3 style="margin:10px 0 2px;font-size:24px">${esc(g.name)}</h3><div style="font-size:13px;color:var(--mute)">Group · ${nM} member${nM==1?'':'s'}</div>${g.desc?`<p style="font-size:14px;margin:10px 8px 0;line-height:1.5">${esc(g.desc)}</p>`:''}</div>
+ <div class="gtr">${canAdd(g,m)?tile('gadd','＋','Add')+tile('ginv','✉️','Invite'):''}${canEdit(g,m)?tile('ged','✏️','Edit'):''}</div>
+ ${codeHtml}${reqs.length?`<div class="gcard">${reqHtml}</div>`:''}
+ <div class="gsec">${nM} member${nM==1?'':'s'}</div><div class="gcard">${rows}</div>
+ <div class="gcard" style="margin-top:14px">${g.owner==m?'<button class="gdz" id="gdl">🗑️ Delete group</button>':'<button class="gdz" id="glv">🚪 Leave group</button>'}</div></div></div>`);
  $('#gcx').onclick=c;document.querySelectorAll('[data-mp]').forEach(b=>b.onclick=()=>{c();X.viewProfile(b.dataset.mp)});
  document.querySelectorAll('[data-mg]').forEach(b=>b.onclick=()=>{c();manage(b.dataset.mg)});
  document.querySelectorAll('[data-rq-ok]').forEach(b=>b.onclick=async()=>{b.disabled=true;await acceptReq(g.id,b.dataset.rqOk);c();openInfo()});
@@ -413,7 +455,7 @@ async function loadSavedExtra(){const have=new Set([...C.posts,...(C.extra||[])]
 C.toggleSave=async id=>{if(!(C.user&&C.me))return;const has=C.saved&&C.saved.has(id);try{if(has){await F().deleteDoc(F().doc(db(),'users',me(),'saved',id));toast('Removed from Saved')}else{await F().setDoc(F().doc(db(),'users',me(),'saved',id),{at:F().serverTimestamp()});toast('Saved 🔖')}}catch(e){toast(X.msg(e))}};
 // comments
 C.openComments=id=>{const p=X.findPost(id);if(!p)return;let un=null,list=[];
- const c=X.modal(`<h3>💬 Comments</h3><div id="cml" style="max-height:48vh;overflow:auto"></div><div class="row" style="flex-wrap:nowrap"><input id="cmi" maxlength="300" placeholder="Write a comment…"><button class="btn" id="cms">Send</button></div><div class="row"><button class="btn s" id="cmx">Close</button></div>`,()=>{if(un)un()});
+ const c=X.modal(`<div class="fsp"><div style="display:flex;align-items:center;gap:10px;margin-bottom:8px"><button class="btn s" id="cmx" style="padding:8px 14px">‹</button><h3 style="margin:0">Comments</h3></div><div id="cml" style="flex:1;min-height:0;overflow:auto;overscroll-behavior:contain"></div><div class="row" style="flex-wrap:nowrap;margin:8px 0 0"><input id="cmi" maxlength="300" placeholder="Write a comment…"><button class="btn" id="cms">Send</button></div></div>`,()=>{if(un)un()});
  const draw=()=>{const e=$('#cml');if(!e)return;e.innerHTML=list.length?list.map(x=>`<div class="item" style="align-items:flex-start"><div style="display:flex;gap:10px;min-width:0;flex:1"><span data-cvp="${x.uid}" style="cursor:pointer">${X.av(x.uid,x.name,34)}</span><div style="min-width:0"><div><b style="font-size:13px">${esc(X.disp(x.uid,x.name))}</b> <span style="font-size:11px;color:var(--mute)">${X.ago(X.ms(x.at))}</span></div><div style="font-size:14px;word-break:break-word">${esc(x.text)}</div></div></div>${x.uid==me()||p.uid==me()?`<span data-cdel="${x.id}" style="cursor:pointer;padding:4px;color:var(--mute)">🗑️</span>`:''}</div>`).join(''):'<div class="empty" style="padding:16px 0">No comments yet. Start the conversation 💬</div>';
   e.scrollTop=e.scrollHeight;e.querySelectorAll('[data-cvp]').forEach(b=>b.onclick=()=>{c();X.viewProfile(b.dataset.cvp)});
   e.querySelectorAll('[data-cdel]').forEach(b=>b.onclick=async()=>{try{const bt=F().writeBatch(db());bt.delete(F().doc(db(),'posts',id,'comments',b.dataset.cdel));bt.update(F().doc(db(),'posts',id),{commentCount:F().increment(-1)});await bt.commit()}catch(e2){toast(X.msg(e2))}})};
