@@ -23,6 +23,7 @@ input:focus,textarea:focus{border-color:var(--gold)}textarea{min-height:140px;re
 .ic{display:flex;flex-direction:column;gap:2px}.ic button{background:none;border:0;font-size:18px;cursor:pointer}
 .empty{text-align:center;color:var(--mute);padding:30px 0}.empty b{font-size:34px;display:block}
 .chat{max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:8px;margin-bottom:10px}
+.odot{position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:#1F9D6B;border:2px solid var(--card)}.qrow{display:flex;gap:8px;overflow-x:auto;margin:6px 0;scrollbar-width:none}.qrow::-webkit-scrollbar{display:none}.qrow .btn{flex:none;min-height:40px;padding:0 14px;font-size:13px}
 .b{padding:10px 14px;border-radius:16px;max-width:82%;white-space:pre-wrap}.b.me{align-self:flex-end;background:var(--gold);color:#fff}.b.bot{background:var(--soft)}
 .sw{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.sw div{height:70px;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;font-size:11px;font-weight:700;padding:4px;cursor:pointer;border:1px solid #0001}
 .gal{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}.gal div{position:relative}.gal img{width:100%;height:130px;object-fit:cover;border-radius:14px}.gal button{position:absolute;top:6px;right:6px;border:0;border-radius:10px;background:#fffd;cursor:pointer}
@@ -373,7 +374,7 @@ V.home=function(){const HP=hprompt();
  return `<div class="hh"><div class="hlogo">Studio</div><div class="hgreet"><small>${greeting()}</small><b>${esc(userName())}</b></div><div class="hav" data-h="tool:more" role="button" aria-label="Profile">${userAv()}</div><button class="ib" data-h="search" aria-label="Search">${ic('search')}</button><button class="ib" id="hbell" data-h="mail" aria-label="Mail">${ic('bell')}<i class="dot"></i></button></div>
 <div class="hero"><div class="hero-t"><h2>Make something meaningful today</h2><p>Small ideas, beautifully crafted.</p><button class="cta" data-h="capture">${ic('spark',18)} Capture an idea</button></div><div class="ringw">${ringHtml()}</div></div>
 <div class="qa">${[['draft','file','New draft'],['poem','feather','New poem'],['cover','book','Book cover'],['voice','mic','Voice note']].map(([a,i,l])=>`<button class="qb" data-h="${a}">${ic(i,26)}<span>${l}</span></button>`).join('')}</div>
-${window.HPROMO?HPROMO('spotlight'):''}<div class="sh"><h3>Continue creating</h3><a data-h="seeall">See all ${ic('chev',14)}</a></div>${homeContinue()}
+${window.HPROMO?HPROMO('spotlight'):''}${window.HBOOST?HBOOST():''}<div class="sh"><h3>Continue creating</h3><a data-h="seeall">See all ${ic('chev',14)}</a></div>${homeContinue()}
 <div class="sh"><h3>Today’s prompt</h3><span class="streak">${ic('flame',16)} ${HP.streak||0}-day streak</span></div>
 <div class="pc"><h4>${esc(HP.text)}</h4><p>${esc(HP.sub||'')}</p><button class="cta" data-h="prompt">Answer with ${esc(HP.lab||'your words')}</button></div>
 <div class="sh"><h3>All tools</h3></div><div class="tg">${TOOLS.map(([k,i,l])=>`<button class="tt" data-h="tool:${k}"><i>${ic(i,26)}</i>${l}</button>`).join('')}</div>`};
@@ -390,6 +391,7 @@ function hAct(a){
  if(a.startsWith('tool:')){const t=a.slice(5);if(!V[t])return toast('Open Explore and sign in to use this');return go(t)}
  if(a.startsWith('vc:'))return vcOpen(a.slice(3));
  if(a.startsWith('promo:'))return window.PROMOGO&&PROMOGO(a.slice(6));
+ if(a.startsWith('bjoin:'))return window.BJOIN&&BJOIN(a.slice(6));
  if(a.startsWith('seg:')){libSeg=a.slice(4);document.querySelectorAll('#lseg button').forEach(b=>b.classList.toggle('on',b.dataset.h==a));return libPaint()}
  switch(a){
   case 'draft':return startWriting(false);
