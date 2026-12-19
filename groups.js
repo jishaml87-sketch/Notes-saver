@@ -529,6 +529,28 @@ async function gsFinish(m,score,msg){const box=document.getElementById('gm');if(
  document.getElementById('gm').innerHTML=`<div class="card" style="text-align:center"><div class="big">${d.st=='done'?(won?'🏆':d.w=='tie'?'🤝':'💪'):'⏳'}</div><b style="font-size:18px">${d.st=='done'?(won?'You won!':d.w=='tie'?'It’s a tie':'So close!'):'Score saved'}</b><p style="color:var(--mute)">${esc(msg||'')}</p><div style="display:flex;justify-content:center;gap:24px;margin:10px 0"><div><div style="font-size:12px;color:var(--mute)">You</div><b style="font-size:26px">${score}</b></div><div><div style="font-size:12px;color:var(--mute)">${esc(nm(d,o))}</div><b style="font-size:26px">${os!=null?os:'…'}</b></div></div>${d.st!='done'?`<p style="font-size:13px;color:var(--mute)">${esc(nm(d,o))} hasn’t played yet. Check Friend matches later for the result.</p>`:''}<p>${got>0?`<span class="chip">+${got} XP</span>`:'<span class="chip">Daily limit reached · no XP</span>'}</p><div class="row" style="justify-content:center"><button class="btn" id="gx1">Friend matches</button><button class="btn s" id="gx2">Scoreboard</button></div></div>`;
  document.getElementById('gx1').onclick=gsMatches;document.getElementById('gx2').onclick=()=>gsBoard('matches','gtv')}
 async function gsChallenges(){let l=[];try{const s=await F().getDocs(F().query(F().collection(db(),'matches'),F().where('players','array-contains',me()),F().limit(20)));l=s.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m.st!='done'&&(m.sc||{})[me()]==null&&X.ms(m.at)>Date.now()-7*864e5&&GNAME[m.g])}catch{}return l}
+
+// ---------- Vault: Continue Reading and Atelier shortcuts ----------
+window.VOPEN=(kind,tabName,listId)=>{try{if(!C.user||!C.me)return toast('Sign in from the Feed tab first');Z.kind=kind||Z.kind||'book';Z.d=null;Z.tab=tabName||'create';if(listId)Z.ls=listId;C.openCustomize()}catch(e){toast('Open the Feed tab first')}};
+let _vr={t:0,h:'',u:''};
+function vreadPaint(el,html){if(!el||!document.body.contains(el))return;el.innerHTML=html;
+ el.querySelectorAll('[data-rb]').forEach(b=>b.onclick=()=>{const bk=Z.cache[b.dataset.rb];if(bk)openReader(bk)});
+ el.querySelectorAll('[data-vo]').forEach(b=>b.onclick=()=>{const p=b.dataset.vo.split('|');VOPEN(p[0],p[1],p[2])})}
+window.VREAD=async el=>{if(!el)return;
+ if(!C.user||!C.me)return;
+ if(_vr.u==me()&&Date.now()-_vr.t<60000&&_vr.h){vreadPaint(el,_vr.h);return}
+ el.innerHTML='<div style="color:var(--mute);font-size:13px;padding:10px 0">Loading your library…</div>';
+ let lists=[],books=[],mine=[];
+ try{await loadLists();lists=Z.lists||[]}catch{}
+ try{const prog=DB.get('bkprog',{}),ids=[...new Set([...lists.flatMap(l=>l.ids||[]),...DB.get('shelf',[])])].sort((a,b)=>(prog[b]?1:0)-(prog[a]?1:0)).slice(0,6);books=ids.length?(await listBooks(ids)).slice(0,3):[]}catch{}
+ try{const s=await F().getDocs(F().query(F().collection(db(),'books'),F().where('uid','==',me()),F().limit(60)));mine=s.docs.map(d=>d.data())}catch{}
+ const prog=DB.get('bkprog',{}),pct=b=>{const p=prog[b.id]&&prog[b.id].p;return p>0?Math.min(100,Math.round(p<=1?p*100:p)):0};
+ const cards=books.map(b=>{const pc=pct(b);return `<div class="vi" data-rb="${b.id}"><div class="vic" style="width:42px;height:56px;border-radius:8px;padding:0">${coverHtml(b,42,56)}</div><div class="vtx"><div class="vt">${esc(b.title||'Untitled')}</div><div class="vm">${esc(authorOf(b))} · ${b.kind=='story'?'Story':'Book'}${pc?' · '+pc+'% read':''}</div></div><div class="vtg">${b.vis=='unlisted'?'<span class="tag unl">Unlisted</span>':'<span class="tag pub">Published</span>'}</div></div>`}).join('');
+ const nb=mine.filter(b=>b.kind!='story').length,ns=mine.filter(b=>b.kind=='story').length;
+ const lr=lists.length?`<div class="vlr">${lists.slice(0,6).map(l=>`<span class="chip" style="cursor:pointer" data-vo="${l.kind||'book'}|shelf|${l.id}">${esc(l.name||'List')} · ${(l.ids||[]).length}${l.vis=='public'?' · Public':' · Private'}</span>`).join('')}</div>`:'';
+ const pubLine=mine.length?`<div class="vi" data-vo="book|mine"><div class="vic">📚</div><div class="vtx"><div class="vt">Published by you</div><div class="vm">${nb} book${nb==1?'':'s'} · ${ns} stor${ns==1?'y':'ies'}</div></div><div class="vtg"><span class="tag pub">Published</span></div></div>`:'';
+ const html=(cards||'<div class="empty" style="padding:12px 0;font-size:13px">No saved books yet.<br>Save a book in the Atelier and it will wait for you here.</div>')+lr+`<div class="vsec" style="justify-content:flex-start;margin-top:12px"><button class="btn s" data-vo="book|browse">Browse Atelier</button><button class="btn s" data-vo="book|shelf">My shelf</button></div>`+(pubLine?`<div style="font-size:11px;font-weight:700;letter-spacing:1px;color:var(--mute);margin:14px 0 2px">YOUR PUBLISHED WORK</div>`+pubLine:'');
+ _vr={t:Date.now(),h:html,u:me()};vreadPaint(el,html)};
 // ---------- unread message circles ----------
 const UB={last:{},uns:{},rd:{},rdu:{},wrote:{}},DOT='<span class="ubc"></span>',RDOT='<span class="ubc rd"></span>',GDOT='<span class="ubc sn"></span>';
 const seenMap=()=>DB.get('chatseen',{});
