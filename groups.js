@@ -935,21 +935,23 @@ async function saveCardImage(u){
   document.getElementById('dls').onclick=()=>{const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();a.remove();toast('Saving… check your Downloads')};
   const sh=document.getElementById('dlh');if(sh)sh.onclick=async()=>{try{await navigator.share({files:[file],title:'Studio profile'})}catch{}}},'image/png')}
 
-async function profileCard(uid){let u=C.users[uid];if(uid!=me()||!u){try{const s=await F().getDoc(F().doc(db(),'users',uid));if(s.exists())u=C.users[uid]=s.data();else if(!u)return}catch{if(!u)return}}
+function pfPut(h){const e=document.getElementById('pfinline');if(e)e.innerHTML=h;return()=>{}}
+async function profileCard(uid,inline){let u=C.users[uid];if(uid!=me()||!u){try{const s=await F().getDoc(F().doc(db(),'users',uid));if(s.exists())u=C.users[uid]=s.data();else if(!u)return}catch{if(!u)return}}
  const i=lvlOf(u),mineP=uid==me(),pid=[me(),uid].sort().join('_'),fr=C.fr.find(f=>f.id==pid),rel=mineP?'me':!fr?'none':fr.status=='accepted'?'friend':fr.requester==me()?'sent':'incoming',jn=joined(u);
  const groupsToInvite=rel=='friend'?G.groups.filter(g=>canAdd(g,me())&&!(g.members||[]).includes(uid)):[];
  const mi=(id,t,d)=>`<button class="pmi${d?' d':''}" id="${id}">${t}</button>`;
- const items=(rel=='friend'?mi('pcc','💬 Chat')+mi('pcn','🏷️ Nickname')+(groupsToInvite.length?mi('pcg','👥 Add to group'):''):rel=='none'?mi('pca','➕ Add friend'):rel=='sent'?'<div class="pmi" style="opacity:.6;cursor:default">⏳ Request sent</div>':rel=='incoming'?mi('pcy','✅ Accept request'):mi('pce','✏️ Edit profile')+mi('pcv','🖼️ Change cover'))+(mineP?'':mi('pcf',(C.fol&&C.fol.has(uid))?'➖ Unfollow':'➕ Follow'))+(mineP?mi('pcgh','🎁 Gilded Hall'):'')+mi('pcd','⬇️ Download profile card')+(mineP?'':mi('pcb',(C.blocked.includes(uid)?'🔓 Unblock':'🚫 Block'),1))+mi('pcx','✕ Close');
- const c=X.modal(`<div class="pcard ${jn.years>=1?'anvc':''} ${i>=8?'lx'+lxc(i):''}" style="border-radius:20px;position:relative;padding-bottom:6px"><div class="fxc ${i>=5?'shm':''}">${X.coverHtml(u.cover,160)}</div>
+ const items=(rel=='friend'?mi('pcc','💬 Chat')+mi('pcn','🏷️ Nickname')+(groupsToInvite.length?mi('pcg','👥 Add to group'):''):rel=='none'?mi('pca','➕ Add friend'):rel=='sent'?'<div class="pmi" style="opacity:.6;cursor:default">⏳ Request sent</div>':rel=='incoming'?mi('pcy','✅ Accept request'):mi('pce','✏️ Edit profile')+mi('pcv','🖼️ Change cover'))+(mineP?'':mi('pcf',(C.fol&&C.fol.has(uid))?'➖ Unfollow':'➕ Follow'))+(mineP?mi('pcgh','🎁 Gilded Hall'):'')+mi('pcd','⬇️ Download profile card')+(mineP?'':mi('pcb',(C.blocked.includes(uid)?'🔓 Unblock':'🚫 Block'),1))+(inline?'':mi('pcx','✕ Close'));
+ const HTML=`<div class="pcard ${jn.years>=1?'anvc':''} ${i>=8?'lx'+lxc(i):''}" style="border-radius:20px;position:relative;padding-bottom:6px"><div class="fxc ${i>=5?'shm':''}">${X.coverHtml(u.cover,160)}</div>
  <div style="display:flex;align-items:flex-end;justify-content:space-between;padding:0 14px;margin-top:-46px;position:relative;z-index:3"><div id="pvav" style="cursor:zoom-in">${fxAv(uid,u,80)}</div>${jn.years>=1?`<span class="anv">${jn.years} year${jn.years>1?'s':''} with Studio</span>`:''}</div>
- <div style="padding:8px 16px 0"><h3 style="margin:2px 0 0;font-family:'Playfair Display',serif;font-size:24px">${esc(u.name)}</h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><span style="color:var(--mute);font-size:13px">@${esc(u.handle)}</span><span class="chip">${LEVELS[i][1]} Lv ${i+1} ${LEVELS[i][2]}</span><span class="chip">⚡ ${u.xp||0} XP</span><span id="pfy"></span></div>
+ <div style="padding:8px 16px 0"><h3 style="margin:2px 0 0;font-family:'Playfair Display',serif;font-size:24px">${esc(u.name)}</h3><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px"><span style="color:var(--mute);font-size:13px">@${esc(u.handle)}</span><span class="chip"${mineP?' id="mplv" style="user-select:none"':''}>${LEVELS[i][1]} Lv ${i+1} ${LEVELS[i][2]}</span><span class="chip">⚡ ${u.xp||0} XP</span><span id="pfy"></span></div>
  ${jn.txt?`<div style="font-size:12px;color:var(--mute);margin-top:8px">${esc(jn.txt)}</div>`:''}${u.bio?`<div class="pbio">${esc(u.bio)}</div>`:''}<div class="fst"><div><b id="fn1">·</b><span>Muses</span></div><div><b id="fn2">·</b><span>Admirers</span></div><div ${mineP?'':'data-fl="mutual" class="clk"'}><b id="fn3">·</b><span>${mineP?'Circle':'Common'}</span></div></div><div class="khbox" id="khx"><div class="khh"><span class="e">…</span><div><b>Studio know-how</b><small>Checking…</small></div></div></div><div id="bdg"></div><div id="rwb"></div><div style="display:flex;gap:8px;margin-top:10px"><button class="btn s" id="pcw" style="flex:1">🖼️ Open showcase</button><button class="btn s" id="pcl" style="flex:1">🔖 Reading lists</button></div></div>
  <div style="display:flex;justify-content:flex-end;padding:12px 12px 6px"><button class="btn s pdots" id="pcm" aria-label="Menu">⋯</button></div>
- <div class="pmenu" id="pmn" style="display:none">${items}</div></div>`);
+ <div class="pmenu" id="pmn" style="display:none">${items}</div></div>`;
+ const c=inline?pfPut(HTML):X.modal(HTML);if(inline&&!document.getElementById('pfinline'))return;
  const b=id=>document.getElementById(id),mn=b('pmn');
  b('pcm').onclick=e=>{e.stopPropagation();mn.style.display=mn.style.display=='none'?'block':'none'};
- const card=document.querySelector('#dlg .pcard');if(card)card.onclick=e=>{if(!e.target.closest('#pcm,#pmn'))mn.style.display='none'};
- b('pcx').onclick=c;
+ const card=document.querySelector(inline?'#pfinline .pcard':'#dlg .pcard');if(card)card.onclick=e=>{if(!e.target.closest('#pcm,#pmn'))mn.style.display='none'};
+ if(b('pcx'))b('pcx').onclick=c;if(inline&&b('mplv'))b('mplv').onclick=secretTap;
  b('pvav').onclick=()=>{if(!u.avatar)return toast('No photo yet');c();const z=X.modal(`<img src="${esc(u.avatar)}" alt="" style="width:100%;border-radius:18px;display:block"><div style="text-align:center;margin-top:8px;font-weight:700">${esc(u.name)}</div><div class="row"><button class="btn s" id="pzx">Close</button></div>`);$('#pzx').onclick=z};
  document.querySelectorAll('[data-fl="mutual"]').forEach(t=>t.onclick=()=>{c();followList('mutual',uid,u)});if(b('pcw'))b('pcw').onclick=()=>{c();openWorks(uid,u,mineP)};if(b('pcgh'))b('pcgh').onclick=()=>{c();openHall(me(),C.me,true,'week')};if(b('pcl'))b('pcl').onclick=()=>{c();openUserLists(uid,u,mineP)};fillFollowStats(uid,u,mineP).then(o=>{knowBox(uid,u,mineP,o);badgeBox(uid,u);rewardBtn(uid,u,mineP,c)});
  if(b('pcf'))b('pcf').onclick=async()=>{mn.style.display='none';if(C.fol&&C.fol.has(uid)){await unfollowUser(uid);C.fol.delete(uid)}else{await followUser(uid);if(C.fol)C.fol.add(uid)}b('pcf').textContent=(C.fol&&C.fol.has(uid))?'➖ Unfollow':'➕ Follow';fillFollowStats(uid,u,mineP).then(o=>{knowBox(uid,u,mineP,o);badgeBox(uid,u);rewardBtn(uid,u,mineP,c)})};
@@ -1183,12 +1185,12 @@ function myCard(){const u=C.me,i=lvl(u.xp||0),nl=Math.max(0,Math.ceil(((u.nameCh
  <p style="margin:10px 0 0;font-size:12px;color:var(--mute)">Photo: change any time · Name: once every 12 days${nl?` (locked ${nl} more)`:''} · Username: once every 30 days${hl?` (locked ${hl} more)`:''}</p></div></div>`}
 function bindMy(){const q=id=>document.getElementById(id);if(!q('mpcov'))return;q('mpcov').onclick=coverPhoto;if(q('mplv'))q('mplv').onclick=secretTap;q('mpcam').onclick=X.changePhoto;q('mped').onclick=X.editProfile;
  q('mpav').onclick=()=>{const u=C.me;if(!u.avatar)return X.changePhoto();const c=X.modal(`<img src="${esc(u.avatar)}" alt="" style="width:100%;border-radius:18px;display:block"><div class="row"><button class="btn s" id="mpz">Close</button></div>`);$('#mpz').onclick=c}}
-const _vm=V.more;V.more=function(){const b=_vm();return(C.user&&C.me)?myCard()+b:b};
+const _vm=V.more;V.more=function(){const b=_vm();return(C.user&&C.me)?'<div id="pfinline"></div>'+b:b};
 // ---------- wiring ----------
 const _vf=V.friends;V.friends=function(){const base=_vf();if(!(C.user&&C.me)||C.chat)return base;
  if(G.gid&&cur())return barHtml()+chatHtml();return barHtml()+segHtml()+(G.sub=='gr'?listHtml():base)};
 const _vfeed=V.feed;V.feed=function(){const base=_vfeed();return(C.user&&C.me)?barHtml()+base:base};
-const _b=bind;bind=function(){_b();if(!ensure())return;if(tab=='feed'){attachMention($('#ptx'));if(C.ptype=='collection')collTools();if(C.pstL)feedExtras();else loadPst().then(()=>feedExtras(true))}if(tab=='more'){bindMy();return}
+const _b=bind;bind=function(){_b();if(!ensure())return;if(tab=='feed'){attachMention($('#ptx'));if(C.ptype=='collection')collTools();if(C.pstL)feedExtras();else loadPst().then(()=>feedExtras(true))}if(tab=='more'){profileCard(me(),true);return}
  if(tab=='cards'){const cp=$('#cpost');if(cp)cp.onclick=postCard;return}
  if(tab=='sunday'){bindPoll();return}
  if(tab=='feed'){const pp=$('#ppic');if(pp)pp.onclick=C.pickPostPic;paintPostPic()}if(tab!='feed'&&tab!='friends')return;bindBar();
