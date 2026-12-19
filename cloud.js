@@ -242,6 +242,7 @@ C.normEmail=normEmail;
 async function signUp(){const email=$('#ae').value.trim(),pw=$('#ap').value,h=$('#ah').value.trim().toLowerCase().replace(/^@/,''),name=$('#an').value.trim();
 if(!/^[a-z0-9_]{3,20}$/.test(h))return toast('Username: 3-20 letters, numbers or _');if(!name)return toast('Enter a display name');if(!$('#ag').checked)return toast('Please agree to the community rules');
 try{try{const bs=await F.getDoc(F.doc(C.db,'bannedemails',normEmail(email)));if(bs.exists())return toast('This email can\'t be used to join Studio')}catch{}
+try{const fs=await F.getDoc(F.doc(C.db,'config','flags'));if(fs.exists()&&fs.data().signups===false)return toast('New sign-ups are closed right now')}catch{}
 const hs=await F.getDoc(F.doc(C.db,'handles',h));if(hs.exists())return toast('That username is taken');
 const cr=await F.createUserWithEmailAndPassword(C.auth,email,pw);const uid=cr.user.uid;
 const me={name,handle:h,bio:profile.bio||'',avatar:profile.avatar||'',xp,cover:{kind:'grad',id:6,stickers:[]},createdAt:F.serverTimestamp()};
@@ -251,7 +252,7 @@ async function signIn(){try{await F.signInWithEmailAndPassword(C.auth,$('#ae').v
 async function sendReq(ou){try{const me=C.user.uid;if(ou==me)return toast("That's you 🙂");const pid=pidOf(me,ou);if(C.fr.some(f=>f.id==pid))return toast('Already connected or requested');
 let o=C.users[ou];if(!o){o=(await F.getDoc(F.doc(C.db,'users',ou))).data()}
 await F.setDoc(F.doc(C.db,'friendships',pid),{users:[me,ou].sort(),requester:me,status:'pending',names:{[me]:C.me.name,[ou]:o.name},handles:{[me]:C.me.handle,[ou]:o.handle},at:F.serverTimestamp()});toast('Request sent ✉️')}catch(e){toast(msg(e))}}
-async function sendMsg(){const t=$('#mi').value.trim();if(!t)return;$('#mi').value='';const rp=C.rep;C.rep=null;paintRep();try{await F.addDoc(F.collection(C.db,'friendships',C.chat.pid,'messages'),Object.assign({from:C.user.uid,text:t,at:F.serverTimestamp()},rp?{reply:rp}:{}))}catch(e){toast(msg(e))}}
+async function sendMsg(){if(C.flags&&C.flags.chat===false)return toast('Chat is paused by the team for now');const t=$('#mi').value.trim();if(!t)return;$('#mi').value='';const rp=C.rep;C.rep=null;paintRep();try{await F.addDoc(F.collection(C.db,'friendships',C.chat.pid,'messages'),Object.assign({from:C.user.uid,text:t,at:F.serverTimestamp()},rp?{reply:rp}:{}))}catch(e){toast(msg(e))}}
 async function doPost(){const tx=$('#ptx').value.trim();if(!tx&&!C.pimg)return toast('Write something or add a photo first');const type=C.ptype=='studio'?'quote':(C.ptype||'quote');if(type=='collection'&&!C.pimg)return toast('Add a photo of your find first');
 try{await F.addDoc(F.collection(C.db,'posts'),{uid:C.user.uid,name:C.me.name,handle:C.me.handle,type,title:type=='quote'?'':$('#pti').value.trim().slice(0,80),author:$('#pau').value.trim().slice(0,60),text:tx,likeCount:0,likedBy:[],at:F.serverTimestamp(),...(C.pimg?{img:C.pimg}:{}),...(tagsOf(tx).length?{tags:tagsOf(tx)}:{}),...(type=='collection'?{frame:C.pframe||randFrame(),...(C.prar?{rarity:C.prar}:{})}:{}),...(C.pprompt?{prompt:C.pprompt}:{})});{const pd=C.pprompt;C.pprompt=null;if(pd&&C.onPrompt)C.onPrompt(pd)}C.pframe=null;C.prar='';C.prr=0;C.pimg=null;$('#ptx').value='';$('#pti').value='';$('#pau').value='';award(4,'Shared a post 📝');if(C.qtick){C.qtick('post');if(type=='collection')C.qtick('treasure')}}catch(e){toast(msg(e))}}
 // ---- bind
