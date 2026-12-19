@@ -197,7 +197,7 @@ const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math
 function xpRoom(kind){const d=xday();let r=DAILY_CAP-d.n;if(kind=='game')r=Math.min(r,GAME_CAP-d.g);return Math.max(0,r)}
 function mis(){const t=new Date().toDateString();let m=DB.get('mis',null);if(!m||m.t!==t)m={t,c:[]};return m}
 function misTick(k){const m=mis();m[k]=(m[k]||0)+1;try{DB.set('mis',m)}catch{}}
-function gmDone(title,msg,pts,again,kind,lb){kind=kind||'game';if(lb&&window.GSREP)try{GSREP(lb.k,lb.s)}catch{}const room=xpRoom(kind),got=Math.min(pts,room);if(got>0)award(got,title,kind);if(kind=='game')misTick('game');
+function gmDone(title,msg,pts,again,kind,lb){kind=kind||'game';if(lb&&window.GSREP)try{window.GSREP(lb.k,lb.s)}catch{}const room=xpRoom(kind),got=Math.min(pts,room);if(got>0)award(got,title,kind);if(kind=='game')misTick('game');
  $('#gm').innerHTML=`<div class="card" style="text-align:center"><div class="big">🎉</div><b>${esc(title)}</b><p style="color:var(--mute)">${esc(msg)}</p><p>${got>0?`<span class="chip">+${got} XP</span>`:pts>0?'<span class="chip">Daily limit reached · no XP this time</span>':''}</p><div class="row" style="justify-content:center">${again?'<button class="btn" id="ga">Play again</button>':''}<button class="btn s" id="gb">All games</button></div></div>`;if(again)$('#ga').onclick=again;$('#gb').onclick=gmMenu;setTimeout(()=>{if(tab=='games')render2()},0)}
 function render2(){const d=xday(),bar=document.querySelector('#view .bar i');if(bar)bar.style.width=Math.min(100,d.g/GAME_CAP*100)+'%'}
 const MIS=[['idea','💡','Save an idea in the Vault',1],['task','✅','Finish a task',1],['bot','🤖','Ask the Bot something',1],['game','🎮','Play a game',1],['words','✍️','Write 50 words in the Writer',1]];
