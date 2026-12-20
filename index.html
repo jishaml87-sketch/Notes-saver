@@ -498,14 +498,14 @@ if(tab=='more'){$('#lo').onclick=()=>{DB.set('out',1);gate()}}
 if(tab=='more'){$('#ex').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({ideas,chat,refs,writer,wimgs,drafts,profile,xp,tasks,stats,theme,streak})],{type:'application/json'}));a.download='studio-backup.json';a.click()};
 $('#im').onclick=()=>$('#imf').click();$('#imf').onchange=e=>{const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);ideas=d.ideas||[];chat=d.chat||[];refs=d.refs||[];writer=d.writer||'';wimgs=d.wimgs||[];drafts=d.drafts||[];DB.set('wimgs',wimgs);DB.set('drafts',drafts);if(d.profile){profile=d.profile;DB.set('profile',profile)}if(d.xp!=null){xp=d.xp;DB.set('xp',xp)}if(d.tasks){tasks=d.tasks;DB.set('tasks',tasks)}if(d.stats){stats=d.stats;DB.set('stats',stats)}if(d.theme){theme=d.theme;DB.set('theme',theme);applyTheme(theme)}renderHdr();DB.set('ideas',ideas);DB.set('chat',chat);DB.set('refs',refs);DB.set('writer',writer);toast('Imported');render()}catch{toast('Invalid file')}};r.readAsText(e.target.files[0])};
 $('#wipe').onclick=async()=>{if(await dialog({title:'Delete everything?',text:'This cannot be undone.',ok:'Delete',cancel:1})){ideas=[];chat=[];refs=[];writer='';Object.keys(localStorage).filter(k=>k.startsWith('studio_')).forEach(k=>localStorage.removeItem(k));location.reload()}}}}
-function go(t){if(t==='profile'&&window.C&&C.user&&C.me&&C.pc){C.pc(C.user.uid);return}if(t===tab)return;history.pushState({t},'');tab=t;render();scrollTo(0,0)}
+function go(t){if(t==='profile'&&window.C&&C.user&&C.me&&C.pc){C.pc(C.user.uid);return}if(t===tab)return;history.pushState({t},'');tab=t;try{DB.set('lasttab',tab)}catch{}render();scrollTo(0,0)}
 history.replaceState({t:'home'},'');
 addEventListener('popstate',e=>{const ov=$('#ov');if(ov.classList.contains('show')){window._dc?window._dc(null):ov.classList.remove('show');history.pushState({t:tab},'');return}
-tab=(e.state&&e.state.t)||'home';render();scrollTo(0,0)});
+tab=(e.state&&e.state.t)||'home';try{DB.set('lasttab',tab)}catch{}render();scrollTo(0,0)});
 function render(){if(!V[tab])tab='home';renderNav();renderBtab();document.body.dataset.tab=tab;$('#view').innerHTML=shellHead()+V[tab]();const bk=$('#bk');if(bk)bk.onclick=()=>history.length>1?history.back():go('home');bind()}
 $('#fab').onclick=async()=>{const v=await dialog({title:'Quick idea',input:1,ok:'Save',cancel:1});if(v&&v.trim()){await addIdea(v);render()}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-localStorage.removeItem('studio_pin');renderHdr();render();gate();
+localStorage.removeItem('studio_pin');{const lt=DB.get('lasttab','home');if(lt&&lt!=='profile'&&V[lt])tab=lt;history.replaceState({t:tab},'')}renderHdr();render();gate();
 </script>
 <script src="firebase-config.js"></script>
 <script src="cloud.js"></script>
