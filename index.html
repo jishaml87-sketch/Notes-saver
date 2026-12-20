@@ -206,10 +206,15 @@ $('#lin').onclick=()=>{DB.set('out',0);g.classList.remove('show')};
 $('#lsw').onclick=async e=>{e.preventDefault();if(await dialog({title:'Switch profile?',text:'This erases all Studio data on this device unless you exported a backup.',ok:'Erase & switch',cancel:1})){Object.keys(localStorage).filter(k=>k.startsWith('studio_')).forEach(k=>localStorage.removeItem(k));location.reload()}}}
 else g.classList.remove('show')}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
+function layerOpen(html,onClose){const ov=document.getElementById('ov');let shut=0;
+ if(!ov.classList.contains('show')){const dlg=document.getElementById('dlg');dlg.innerHTML=html;ov.classList.add('show');const close=()=>{if(shut)return;shut=1;ov.classList.remove('show');window._dc=null;onClose&&onClose()};window._dc=close;return{close,root:dlg}}
+ const el=document.createElement('div');el.className='ov show stk';el.style.zIndex=String(10+document.querySelectorAll('.ov.stk').length);el.innerHTML='<div class="dlg"></div>';const dlg=el.firstChild;dlg.innerHTML=html;document.body.appendChild(el);const prev=window._dc;
+ const close=()=>{if(shut)return;shut=1;el.remove();window._dc=prev;onClose&&onClose()};window._dc=close;return{close,root:dlg}}
 function dialog({title,text,input,value,ok='OK',cancel}){return new Promise(res=>{
-$('#dlg').innerHTML=`<h3>${esc(title)}</h3>${text?`<p>${esc(text)}</p>`:''}${input?`<textarea id="dv" style="min-height:90px">${esc(value||'')}</textarea>`:''}<div class="row">${cancel?'<button class="btn s" id="dc">Cancel</button>':''}<button class="btn" id="dk">'+ok+'</button></div>`.replace("'+ok+'",ok);
-$('#ov').classList.add('show');const close=v=>{$('#ov').classList.remove('show');window._dc=null;res(v)};window._dc=close;
-$('#dk').onclick=()=>close(input?$('#dv').value:true);if(cancel)$('#dc').onclick=()=>close(null);if(input)setTimeout(()=>$('#dv').focus(),50)})}
+ const html=`<h3>${esc(title)}</h3>${text?`<p>${esc(text)}</p>`:''}${input?`<textarea id="dv" style="min-height:90px">${esc(value||'')}</textarea>`:''}<div class="row">${cancel?'<button class="btn s" id="dc">Cancel</button>':''}<button class="btn" id="dk">${ok}</button></div>`;
+ const L=layerOpen(html);let done=0;const close=v=>{if(done)return;done=1;L.close();res(v)};window._dc=close;
+ const q=s=>L.root.querySelector(s);q('#dk').onclick=()=>close(input?q('#dv').value:true);if(cancel)q('#dc').onclick=()=>close(null);if(input)setTimeout(()=>q('#dv').focus(),50)})}
+
 function renderNav(){$('#nav').innerHTML=TABS.map(([k,l])=>`<button class="${k==tab?'on':''}" data-k="${k}">${l}</button>`).join('');
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.k))}
 function cat(t){t=t.toLowerCase();return t.includes('app')?'📱 app':t.includes('design')||t.includes('color')?'🎨 design':t.includes('story')||t.includes('caption')?'✍️ writing':'💡 general'}

@@ -29,7 +29,7 @@ return `<div style="position:relative;height:${h}px;border-radius:16px;overflow:
 function sunOpen(d=new Date()){return d.getDay()==0&&d.getHours()>=SUN_FROM&&d.getHours()<SUN_TO}
 function nextOpen(d=new Date()){const n=new Date(d);n.setHours(SUN_FROM,0,0,0);n.setDate(n.getDate()+(7-n.getDay())%7);if(n<=d)n.setDate(n.getDate()+7);return n}
 function resize(file,w,h,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),k=Math.max(w/im.width,h/im.height),sw=w/k,sh=h/k;x.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,0,0,w,h);cb(c.toDataURL('image/jpeg',.72))};im.src=r.result};r.readAsDataURL(file)}
-function modal(html,onClose){const ov=$('#ov');$('#dlg').innerHTML=html;ov.classList.add('show');const close=()=>{ov.classList.remove('show');window._dc=null;onClose&&onClose()};window._dc=close;return close}
+function modal(html,onClose){return layerOpen(html,onClose).close}
 // ---------- init ----------
 async function init(){if(!ok)return;
 try{const [a,au,fs]=await Promise.all([import(BASE+'firebase-app.js'),import(BASE+'firebase-auth.js'),import(BASE+'firebase-firestore.js')]);F={...a,...au,...fs};
