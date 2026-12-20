@@ -505,7 +505,7 @@ tab=(e.state&&e.state.t)||'home';try{DB.set('lasttab',tab)}catch{}render();scrol
 function render(){if(!V[tab])tab='home';renderNav();renderBtab();document.body.dataset.tab=tab;$('#view').innerHTML=shellHead()+V[tab]();const bk=$('#bk');if(bk)bk.onclick=()=>history.length>1?history.back():go('home');bind()}
 $('#fab').onclick=async()=>{const v=await dialog({title:'Quick idea',input:1,ok:'Save',cancel:1});if(v&&v.trim()){await addIdea(v);render()}};
 if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js');
-localStorage.removeItem('studio_pin');{const lt=DB.get('lasttab','home');if(lt&&lt!=='profile'&&V[lt])tab=lt;history.replaceState({t:tab},'')}renderHdr();render();gate();
+localStorage.removeItem('studio_pin');renderHdr();render();gate();addEventListener('load',()=>{const lt=DB.get('lasttab','home');if(lt&&lt!=='profile'&&lt!==tab&&V[lt]){tab=lt;history.replaceState({t:tab},'');render();scrollTo(0,0)}});
 </script>
 <script src="firebase-config.js"></script>
 <script src="cloud.js"></script>
