@@ -139,6 +139,16 @@ body[data-tab=writer] #view{padding-bottom:70px}
 .sh a{padding:12px 0 12px 12px;margin:-12px 0}.btn.d{min-width:44px}.ic button{min-width:40px;min-height:40px}#pfinline .pcard{background:var(--card);border:1px solid var(--line);box-shadow:0 2px 14px #16213e0d;margin-bottom:14px}#pfinline .pmenu{bottom:58px}.bkc .bkcv{width:100%;height:100%;box-sizing:border-box}#plist>.item{background:var(--card);border:0!important;border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 2px 14px #16213e0d}
 @media (prefers-reduced-motion:no-preference){.card,.qb,.tt i,.cc{transition:transform .15s ease,box-shadow .15s ease}}
 html,body{overscroll-behavior-y:none}.ov,.dlg{overscroll-behavior:contain}
+.dlg{max-height:calc(100vh - 40px);max-height:calc(100dvh - 40px);overflow-y:auto;overflow-x:hidden}
+.dlg>.dx{display:none}
+@media (hover:hover) and (pointer:fine){
+.dlg{scrollbar-width:thin}
+.ov:not(:has(.fsm)):not(:has(.fsp)) .dlg>.dx{display:flex;position:sticky;top:0;margin:-10px -10px -26px auto;float:right;z-index:8;width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink);align-items:center;justify-content:center;font-size:16px;cursor:pointer;padding:0;box-shadow:0 2px 8px #0002}
+.ov:not(:has(.fsm)):not(:has(.fsp)) .dlg>.dx:hover{background:var(--soft);color:var(--deep)}
+.dlg:has(.pcard)>.dx{display:none!important}
+}
+@media (min-width:900px){.dlg{max-width:520px}.dlg:has(.pcard){max-width:480px}}
+
 </style></head><body>
 <div id="hdr"></div><h1 style="font-size:28px;margin-top:16px;display:flex;align-items:center;justify-content:center;gap:10px"><img src="icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px">Studio</h1><p class="sub" id="sub">your personal design vault</p>
 <nav id="nav"></nav><div id="view"></div>
@@ -259,8 +269,8 @@ $('#lin').onclick=()=>{DB.set('out',0);g.classList.remove('show')};
 $('#lsw').onclick=async e=>{e.preventDefault();if(await dialog({title:'Switch profile?',text:'This erases all Studio data on this device unless you exported a backup.',ok:'Erase & switch',cancel:1})){Object.keys(localStorage).filter(k=>k.startsWith('studio_')).forEach(k=>localStorage.removeItem(k));location.reload()}}}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
 function layerOpen(html,onClose){const ov=document.getElementById('ov');let shut=0;
- if(!ov.classList.contains('show')){const dlg=document.getElementById('dlg');dlg.innerHTML=html;ov.classList.add('show');const close=()=>{if(shut)return;shut=1;ov.classList.remove('show');window._dc=null;onClose&&onClose()};window._dc=close;return{close,root:dlg}}
- const el=document.createElement('div');el.className='ov show stk';el.style.zIndex=String(10+document.querySelectorAll('.ov.stk').length);el.innerHTML='<div class="dlg"></div>';const dlg=el.firstChild;dlg.innerHTML=html;document.body.appendChild(el);const prev=window._dc;
+ if(!ov.classList.contains('show')){const dlg=document.getElementById('dlg');dlg.innerHTML=html;dlg.scrollTop=0;dlg.insertAdjacentHTML('afterbegin','<button type="button" class="dx" aria-label="Close">✕</button>');dlg.firstChild.onclick=()=>{window._dc&&window._dc()};ov.classList.add('show');const close=()=>{if(shut)return;shut=1;ov.classList.remove('show');window._dc=null;onClose&&onClose()};window._dc=close;return{close,root:dlg}}
+ const el=document.createElement('div');el.className='ov show stk';el.style.zIndex=String(10+document.querySelectorAll('.ov.stk').length);el.innerHTML='<div class="dlg"></div>';const dlg=el.firstChild;dlg.innerHTML=html;dlg.insertAdjacentHTML('afterbegin','<button type="button" class="dx" aria-label="Close">✕</button>');dlg.firstChild.onclick=()=>{window._dc&&window._dc()};document.body.appendChild(el);const prev=window._dc;
  const close=()=>{if(shut)return;shut=1;el.remove();window._dc=prev;onClose&&onClose()};window._dc=close;return{close,root:dlg}}
 document.addEventListener('mousedown',e=>{window._bd=e.target},true);
 document.addEventListener('click',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('ov')||t.id=='gate')return;if(window._bd!==t)return;if(t.id!='ov'&&!t.classList.contains('stk'))return;const all=[...document.querySelectorAll('.ov.stk')];if(t.classList.contains('stk')&&t!==all[all.length-1])return;if(window._dc)window._dc()});
