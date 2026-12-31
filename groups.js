@@ -898,8 +898,34 @@ function promoteGroup(){const mine=G.groups.filter(g=>g.owner==me());if(!mine.le
   save:(pl,until)=>{if(myBoost('group',g.id))throw new Error('This group is already boosted');return F().setDoc(F().doc(db(),'boosts','g_'+g.id),{type:'group',gid:g.id,uid:me(),name:g.name,icon:(g.icon&&String(g.icon).length<9?g.icon:''),desc:String(g.desc||'').slice(0,80),n:(g.members||[]).length,place:pl,until,at:F().serverTimestamp()})}});
  function pv(){return `<div class="item" style="align-items:center;border:1px solid var(--line);border-radius:16px;padding:10px"><div style="display:flex;gap:10px;align-items:center">${bGic({icon:g.icon})}<div><b>${esc(g.name)}</b><div style="font-size:12px;color:var(--mute)">${(g.members||[]).length} members · Promoted</div></div></div><span class="chip">Join</span></div>`}}
 function boostRefresh(){if(tab=='friends'&&!C.chat&&!G.gid){const a=document.activeElement;if(a&&(a.tagName=='INPUT'||a.tagName=='TEXTAREA'))return;render()}else if(tab=='home')render()}
+
+// ---------- in-app message pop-up ----------
+(function(){const s=document.createElement('style');s.textContent=`#npw{position:fixed;left:0;right:0;top:0;z-index:2147483000;display:flex;justify-content:center;pointer-events:none;padding:calc(env(safe-area-inset-top,0px) + 8px) 10px 0}.npc{pointer-events:auto;display:flex;align-items:center;gap:12px;width:100%;max-width:420px;box-sizing:border-box;background:var(--card,#fff);color:var(--deep,#222);border:1px solid var(--line,#ddd);border-radius:20px;padding:11px 12px;box-shadow:0 12px 34px #0005;cursor:pointer;animation:npin .28s cubic-bezier(.2,.9,.3,1.2);touch-action:pan-x;transition:transform .22s,opacity .22s}.npc.out{transform:translateY(-120%);opacity:0}.npc .npt{flex:1;min-width:0}.npc b{display:block;font:700 14px Inter,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.npc small{display:block;font:500 13px Inter,sans-serif;color:var(--mute,#777);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}.npc .npn{flex:none;font:700 11px Inter,sans-serif;background:var(--gold,#e0765a);color:#fff;border-radius:999px;padding:3px 8px}.npc .npx{flex:none;border:0;background:none;color:var(--mute,#777);font-size:20px;width:34px;height:34px;border-radius:50%;cursor:pointer}@keyframes npin{from{transform:translateY(-120%);opacity:0}to{transform:none;opacity:1}}`;document.head.appendChild(s)})();
+const NP={id:null,n:0,t:0};
+function npClose(){clearTimeout(NP.t);const w=document.getElementById('npw');if(!w)return;const c=w.firstChild;NP.id=null;NP.n=0;if(c){c.classList.add('out');setTimeout(()=>w.remove(),240)}else w.remove()}
+function npOpen(id){npClose();try{if(window._dc)window._dc()}catch{}try{document.querySelectorAll('.ov.stk').forEach(e=>e.remove());document.getElementById('ov').classList.remove('show')}catch{}try{const a=document.getElementById('adc');if(a)a.remove()}catch{}
+ const g=G.groups.find(x=>x.id==id);try{go('friends')}catch{}
+ setTimeout(()=>{try{if(g)openG(id);else{const f=C.fr.find(x=>x.id==id);if(f)X.openChat(f)}}catch{}},120)}
+function npShow(id,x){if(DB.get('msgpop',true)===false||G.banned)return;if(C.muted&&C.muted(id))return;
+ if(!document.hidden&&((C.chat&&C.chat.pid==id)||G.gid==id))return;
+ const g=G.groups.find(y=>y.id==id),f=g?null:C.fr.find(y=>y.id==id&&y.status=='accepted');if(!g&&!f)return;
+ const prev=NP.id==id?NP.n:0;
+ try{X.need([x.from])}catch{}
+ const who=X.disp?X.disp(x.from,'Someone'):'Someone',prevw=x.kind=='img'||x.img||x.image?'📷 Photo':x.kind=='book'?'📖 Shared a book':String(x.text||'').trim()?String(x.text).trim().slice(0,90):'New message';
+ const title=g?(g.name||'Group'):who,body=g?who+': '+prevw:prevw;
+ try{if(navigator.vibrate)navigator.vibrate(60)}catch{}
+ let w=document.getElementById('npw');if(!w){w=document.createElement('div');w.id='npw';document.body.appendChild(w)}
+ NP.id=id;NP.n=prev+1;clearTimeout(NP.t);
+ w.innerHTML=`<div class="npc" role="alert"><span style="flex:none;display:flex">${g?`<span style="width:40px;height:40px;border-radius:50%;background:var(--soft,#eee);display:flex;align-items:center;justify-content:center;font-size:20px">${esc(g.icon&&String(g.icon).length<9?g.icon:'👥')}</span>`:X.av(x.from,who,40)}</span><div class="npt"><b>${esc(title)}</b><small>${esc(body)}</small></div>${NP.n>1?`<span class="npn">${NP.n}</span>`:''}<button class="npx" aria-label="Dismiss">✕</button></div>`;
+ const c=w.firstChild;let x0=0,y0=0;
+ c.addEventListener('touchstart',e=>{x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+ c.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(Math.abs(t.clientX-x0)>60||y0-t.clientY>25){npClose();e.preventDefault()}});
+ c.querySelector('.npx').onclick=e=>{e.stopPropagation();npClose()};
+ c.onclick=()=>{const i=id;npClose();npOpen(i)};
+ NP.t=setTimeout(npClose,6500)}
+window.__np=npShow;
 // ---------- unread message circles ----------
-const UB={last:{},uns:{},rd:{},rdu:{},wrote:{}},DOT='<span class="ubc"></span>',RDOT='<span class="ubc rd"></span>',GDOT='<span class="ubc sn"></span>';
+const UB={last:{},uns:{},rd:{},rdu:{},wrote:{},armed:{}},DOT='<span class="ubc"></span>',RDOT='<span class="ubc rd"></span>',GDOT='<span class="ubc sn"></span>';
 const seenMap=()=>DB.get('chatseen',{});
 function baseT(){let b=DB.get('ubase',0);if(!b){b=Date.now();DB.set('ubase',b)}return b}
 function markSeen(id,t){const s=seenMap();if((s[id]||0)<t){s[id]=t;DB.set('chatseen',s)}}
@@ -911,8 +937,8 @@ C.rdAt=readAtMin;
 C.paintDots=()=>{const id=C.chat?C.chat.pid:G.gid;if(!id)return;const t=readAtMin(id);document.querySelectorAll('.rdot').forEach(d=>d.classList.toggle('sn',t>=+d.dataset.rdt))};
 function outDot(id){if(isUnread(id))return DOT;const l=UB.last[id];if(l&&l.from==me()&&Date.now()-l.at<600000)return readAtMin(id)>=l.at?GDOT:RDOT;return''}
 function syncLast(){const want={};C.fr.filter(f=>f.status=='accepted').forEach(f=>want[f.id]=['friendships',f.id,'messages']);G.groups.forEach(g=>want[g.id]=['groups',g.id,'messages']);
- Object.keys(UB.uns).forEach(id=>{if(!want[id]){try{UB.uns[id]()}catch{}try{UB.rdu[id]&&UB.rdu[id]()}catch{}delete UB.uns[id];delete UB.rdu[id];delete UB.last[id];delete UB.rd[id]}});
- Object.keys(want).forEach(id=>{if(!UB.rdu[id])UB.rdu[id]=F().onSnapshot(F().query(F().collection(db(),'reads'),F().where('chat','==',id)),s=>{const r={};s.docs.forEach(d=>{const x=d.data();r[x.uid]=x.at?X.ms(x.at):Date.now()});UB.rd[id]=r;paintUnread();C.paintDots()},()=>{});if(UB.uns[id])return;UB.uns[id]=F().onSnapshot(F().query(F().collection(db(),...want[id]),F().orderBy('at','desc'),F().limit(1)),s=>{const d=s.docs[0];if(!d){delete UB.last[id];paintUnread();return}const x=d.data();UB.last[id]={from:x.from,at:x.at?X.ms(x.at):Date.now()};paintUnread()},()=>{})})}
+ Object.keys(UB.uns).forEach(id=>{if(!want[id]){try{UB.uns[id]()}catch{}try{UB.rdu[id]&&UB.rdu[id]()}catch{}delete UB.uns[id];delete UB.rdu[id];delete UB.last[id];delete UB.rd[id];delete UB.armed[id]}});
+ Object.keys(want).forEach(id=>{if(!UB.rdu[id])UB.rdu[id]=F().onSnapshot(F().query(F().collection(db(),'reads'),F().where('chat','==',id)),s=>{const r={};s.docs.forEach(d=>{const x=d.data();r[x.uid]=x.at?X.ms(x.at):Date.now()});UB.rd[id]=r;paintUnread();C.paintDots()},()=>{});if(UB.uns[id])return;UB.uns[id]=F().onSnapshot(F().query(F().collection(db(),...want[id]),F().orderBy('at','desc'),F().limit(1)),s=>{const d=s.docs[0];if(!d){delete UB.last[id];UB.armed[id]=1;paintUnread();return}const x=d.data(),prev=UB.last[id];UB.last[id]={from:x.from,at:x.at?X.ms(x.at):Date.now()};if(UB.armed[id]&&x.from!=me()&&!s.metadata.hasPendingWrites&&(!prev||UB.last[id].at>prev.at)){try{npShow(id,x)}catch{}}UB.armed[id]=1;paintUnread()},()=>{})})}
 function paintUnread(){if(!C.user||!C.me)return;const open=C.chat?C.chat.pid:G.gid;if(open&&UB.last[open])markSeen(open,UB.last[open].at);
  if(open&&UB.last[open]&&UB.last[open].from!=me()&&UB.last[open].at>(UB.wrote[open]||0)){UB.wrote[open]=UB.last[open].at;F().setDoc(F().doc(db(),'reads',open+'_'+me()),{chat:open,uid:me(),at:F().serverTimestamp()}).catch(()=>{})}
  let n=0;Object.keys(UB.last).forEach(id=>{if(isUnread(id))n++});
@@ -922,7 +948,7 @@ function paintUnread(){if(!C.user||!C.me)return;const open=C.chat?C.chat.pid:G.g
 setInterval(()=>{if(C.user&&C.me){try{syncLast();paintUnread()}catch{}}},1200);
 
 // ---------- lifecycle ----------
-function reset(){G.boosts=[];C.boosts=[];[G.unB2,G.unG,G.unS,G.unM,G.unA,G.unMail,G.unP].forEach(f=>{try{f&&f()}catch{}});G.unP=null;if(G.unBan){try{G.unBan()}catch{}G.unBan=null}G.banInfo=null;{const o=document.getElementById('banov');if(o)o.remove()}if(G.unFol){try{G.unFol()}catch{}G.unFol=null}G.follows=[];C.fol=new Set();if(G.unSv){try{G.unSv()}catch{}G.unSv=null}C.saved=new Set();Object.values(UB.uns).forEach(f=>{try{f()}catch{}});Object.values(UB.rdu).forEach(f=>{try{f()}catch{}});UB.uns={};UB.last={};UB.rd={};UB.rdu={};UB.wrote={};G.admin=false;G.banned=false;G.poll=null;G.myVote=null;Object.values(G.rqU).forEach(f=>{try{f()}catch{}});G.rqU={};G.reqs={};G.unB2=G.unG=G.unS=G.unM=G.unA=G.unMail=null;G.groups=[];G.sparks=[];G.ann=[];G.mail=[];G.gid=null;G.msgs=[];G.u=null;SV.open=false;paintMail()}
+function reset(){G.boosts=[];C.boosts=[];[G.unB2,G.unG,G.unS,G.unM,G.unA,G.unMail,G.unP].forEach(f=>{try{f&&f()}catch{}});G.unP=null;if(G.unBan){try{G.unBan()}catch{}G.unBan=null}G.banInfo=null;{const o=document.getElementById('banov');if(o)o.remove()}if(G.unFol){try{G.unFol()}catch{}G.unFol=null}G.follows=[];C.fol=new Set();if(G.unSv){try{G.unSv()}catch{}G.unSv=null}C.saved=new Set();Object.values(UB.uns).forEach(f=>{try{f()}catch{}});Object.values(UB.rdu).forEach(f=>{try{f()}catch{}});UB.uns={};UB.last={};UB.rd={};UB.rdu={};UB.wrote={};UB.armed={};G.admin=false;G.banned=false;G.poll=null;G.myVote=null;Object.values(G.rqU).forEach(f=>{try{f()}catch{}});G.rqU={};G.reqs={};G.unB2=G.unG=G.unS=G.unM=G.unA=G.unMail=null;G.groups=[];G.sparks=[];G.ann=[];G.mail=[];G.gid=null;G.msgs=[];G.u=null;SV.open=false;paintMail()}
 function start(){G.u=C.user;setTimeout(welcomeGift,6000);
  G.unB2=F().onSnapshot(F().query(F().collection(db(),'boosts'),F().where('until','>',F().Timestamp.fromMillis(Date.now())),F().limit(60)),s=>{G.boosts=s.docs.map(d=>({id:d.id,...d.data()}));C.boosts=G.boosts;X.need(G.boosts.filter(b=>b.type=='profile').map(b=>b.uid));boostRefresh()},()=>{});
  G.unFol=F().onSnapshot(F().query(F().collection(db(),'follows'),F().where('a','==',me())),s=>{G.follows=s.docs.map(d=>d.data().b);C.fol=new Set(G.follows);if(tab=='feed'&&C.filter=='Muses')X.drawPosts()},()=>{});
