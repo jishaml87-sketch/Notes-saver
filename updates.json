@@ -1,5 +1,6 @@
 {
  "updates": [
+  {"v":"2.7","date":"2026-12-31","title":"Inkwell, privacy and a cleaner Mailbox","items":["🖋️ New Inkwell shop. Earn Ink with your XP and unlock Cover Art, Name Ribbons, Halos and Chat Inks","🚫 New Blocked accounts list in More, with Unblock and Hide. Hide removes their ID for both of you and clears your chat","🔒 New Privacy & safety settings: choose who can send you friend requests and show or hide your online status","📈 Levelling is fairer, with higher XP rewards and bigger daily limits so you no longer get stuck around level 10","📬 The Mailbox is tidier, with tabs for Updates, Activity and Invites, plus delete, select, Clear read and Older than 30 days","📜 Past updates are now in the Mailbox and More, and old notes no longer pop up again","✦ Promoted is now called Spotlight","👤 A cleaner Profile page, with Edit and photo options in the ⋯ menu","📖 A new book-and-pen loading screen replaces the login flash","🖥️ On computers, profile cards now close with ✕, Esc or a click outside, and book likes work"]},
   {
    "v": "1.1.0",
    "date": "2026-12-16T20:30:00+05:30",
