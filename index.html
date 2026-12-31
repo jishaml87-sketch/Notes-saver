@@ -195,17 +195,53 @@ function badgesHtml(){const w=writer.trim()?writer.trim().split(/\s+/).length:0;
 
 async function sha(s){const d=new TextEncoder().encode('studio:'+s);if(window.crypto&&crypto.subtle){const b=await crypto.subtle.digest('SHA-256',d);return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}let k=5381;for(const c of s)k=(k*33)^c.charCodeAt(0);return 'f'+k}
 function avatarHtml(src,sz){return `<div style="width:${sz}px;height:${sz}px;border-radius:50%;margin:0 auto 12px;background:var(--soft);border:4px solid var(--lc,#C9A227);overflow:hidden;display:flex;align-items:center;justify-content:center;font-size:${sz/2.4}px">${src?`<img src="${esc(src)}" style="width:100%;height:100%;object-fit:cover">`:'👤'}</div>`}
+
+const EYE='<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+function cloudOn(){const c=window.FIREBASE_CONFIG||{};return !!(c.apiKey&&!/^PASTE/.test(c.apiKey))}
+function openJoin(mode,first){const g=$('#gate');if(!g)return;mode=mode||(DB.get('hadacct',false)?'in':'up');first=first===undefined?!profile.name:first;let av=profile.avatar||'',busy=0;
+ const paint=()=>{const up=mode=='up';
+  g.innerHTML=`<div class="dlg" style="max-width:400px;max-height:92vh;overflow:auto;overscroll-behavior:contain;text-align:center"><img src="icon-192.png" style="width:70px;height:70px;border-radius:18px;margin-bottom:4px"><h3 style="font-size:24px;margin:4px 0">${up?'Create your Studio account':'Welcome back'}</h3><p style="color:var(--mute);margin:0 0 10px;font-size:14px">${up?'Fill this once. It is your login and your profile.':'Sign in with your email and password.'}</p>
+  ${up?`<div id="jav" style="cursor:pointer">${avatarHtml(av,80)}</div><button class="btn s" id="jph" type="button">📷 Add photo (optional)</button><input type="file" id="jfile" accept="image/*" hidden><input id="jn" placeholder="Your name" maxlength="30" style="margin-top:10px" value="${esc(profile.name||'')}" autocomplete="name"><input id="jh" placeholder="Choose a username (letters, numbers, _)" maxlength="20" style="margin-top:8px" autocapitalize="none" autocomplete="username">`:''}
+  <input id="je" type="email" placeholder="Email" style="margin-top:8px" autocomplete="email"><div class="pw" style="margin-top:8px"><input id="jp" type="password" placeholder="Password (6+ characters)" autocomplete="${up?'new-password':'current-password'}"><button type="button" class="pweye" id="jeye" aria-label="Show password">${EYE}</button></div>
+  ${up?`<textarea id="jb" placeholder="Short bio (optional)" style="min-height:56px;margin-top:8px">${esc(profile.bio||'')}</textarea><label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:13px;text-align:left"><input type="checkbox" id="jg" style="width:20px;height:20px;flex:none"> <span>I agree to the <a href="#" id="jr" style="color:var(--deep)">community rules</a></span></label>`:''}
+  <div class="row" style="justify-content:center"><button class="btn" id="jgo" style="width:100%">${up?'Create account':'Sign in'}</button></div>
+  ${up?'':'<p style="margin:8px 0 0"><a href="#" id="jf" style="color:var(--mute);font-size:13px">Forgot password?</a></p>'}
+  <p style="margin:12px 0 0;font-size:14px">${up?'Already have an account?':'New to Studio?'} <a href="#" id="jsw" style="color:var(--deep);font-weight:700">${up?'Sign in':'Create account'}</a></p>
+  ${first?'<p style="margin:8px 0 0"><a href="#" id="jsk" style="color:var(--mute);font-size:12px">Continue without an account</a></p>':'<p style="margin:8px 0 0"><a href="#" id="jsk" style="color:var(--mute);font-size:12px">Not now</a></p>'}</div>`;
+  g.classList.add('show');
+  const q=s=>g.querySelector(s);
+  if(up){q('#jph').onclick=q('#jav').onclick=()=>q('#jfile').click();q('#jfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d'),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,200,200);av=c.toDataURL('image/jpeg',.8);q('#jav').innerHTML=avatarHtml(av,80)};im.src=r.result};r.readAsDataURL(f)};q('#jr').onclick=e=>{e.preventDefault();try{C.showRules()}catch{}}}
+  q('#jeye').onclick=()=>{const p=q('#jp');p.type=p.type=='password'?'text':'password'};
+  q('#jsw').onclick=e=>{e.preventDefault();keep();mode=up?'in':'up';paint()};
+  const sk=q('#jsk');sk.onclick=e=>{e.preventDefault();if(first&&!profile.name){g.classList.remove('show');localGate()}else g.classList.remove('show')};
+  const fg=q('#jf');if(fg)fg.onclick=async e=>{e.preventDefault();const em=q('#je').value.trim();if(!em)return toast('Type your email first');if(window.C&&C.resetPw)C.resetPw(em)};
+  q('#jp').onkeydown=e=>{if(e.key=='Enter')q('#jgo').click()};
+  q('#jgo').onclick=async()=>{if(busy)return;const email=q('#je').value.trim(),pw=q('#jp').value;if(!email||!pw)return toast('Enter your email and password');if(pw.length<6)return toast('Password needs 6+ characters');
+   const o={mode,email,pw};if(up){o.name=q('#jn').value.trim();o.h=q('#jh').value.trim();o.bio=q('#jb').value.trim();o.avatar=av;o.agree=q('#jg').checked;if(!o.name)return toast('Please enter your name');if(!o.h)return toast('Choose a username')}
+   busy=1;const b=q('#jgo');b.disabled=true;b.textContent=up?'Creating…':'Signing in…';
+   let t=0;while((!window.C||!C.ready||!C.join)&&t<40){await new Promise(r=>setTimeout(r,250));t++}
+   if(!window.C||!C.ready){busy=0;b.disabled=false;b.textContent=up?'Create account':'Sign in';return toast('Could not connect. Check your internet and try again')}
+   let okk=false;try{okk=await C.join(o)}catch{}
+   if(!okk){busy=0;b.disabled=false;b.textContent=up?'Create account':'Sign in';return}
+   t=0;while(!C.me&&t<40){await new Promise(r=>setTimeout(r,250));t++}
+   const m=C.me||{};profile={name:m.name||o.name||profile.name||'Friend',bio:m.bio||o.bio||'',avatar:m.avatar||o.avatar||''};DB.set('profile',profile);DB.set('pdone',1);DB.set('out',0);DB.set('hadacct',true);g.classList.remove('show');renderHdr();render();toast(up?'Welcome to Studio 🎉':'Signed in ✅')};
+ };
+ const keep=()=>{const v=s=>{const e=g.querySelector(s);return e?e.value:''};const n=v('#jn');if(n)profile.name=n;const bi=v('#jb');if(bi)profile.bio=bi;if(av)profile.avatar=av};
+ paint();const w=setInterval(()=>{if(!g.classList.contains('show')||!g.querySelector('#jgo')){clearInterval(w);return}if(!busy&&window.C&&C.user&&C.me){clearInterval(w);const m=C.me;profile={name:m.name||profile.name||'Friend',bio:m.bio||'',avatar:m.avatar||''};DB.set('profile',profile);DB.set('pdone',1);DB.set('out',0);DB.set('hadacct',true);g.classList.remove('show');renderHdr();render()}},700)}
+window.openJoin=openJoin;
 function gate(){const g=$('#gate');
-if(!profile.name){let av='';
+if(!profile.name){if(document.readyState!=='complete'){if(!window._gw){window._gw=1;addEventListener('load',()=>{window._gw=0;gate()},{once:true})}return}if(cloudOn()){openJoin('up',true);return}localGate();return}
+if(DB.get('out',0)){gate2(g);return}
+g.classList.remove('show')}
+function localGate(){const g=$('#gate');if(true){let av='';
 g.innerHTML=`<div class="dlg" style="max-width:400px;text-align:center"><img src="icon-192.png" style="width:84px;height:84px;border-radius:20px;margin-bottom:6px"><h3 style="font-size:26px">Welcome to Studio</h3><p style="color:var(--mute);margin-top:0">Create your profile to get started</p><div id="gav" style="cursor:pointer">${avatarHtml('',90)}</div><button class="btn s" id="gph">📷 Add photo</button><input type="file" id="gfile" accept="image/*" hidden><input id="gname" placeholder="Your name" style="margin-top:12px" maxlength="30"><textarea id="gbio" placeholder="Short bio (optional)" style="min-height:60px;margin-top:8px"></textarea><div class="row" style="justify-content:center"><button class="btn" id="gent">Create profile →</button></div><p style="color:var(--mute);font-size:12px">Your profile is saved on this device.</p></div>`;g.classList.add('show');
 $('#gph').onclick=$('#gav').onclick=()=>$('#gfile').click();
 $('#gfile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d'),s=Math.min(im.width,im.height);x.drawImage(im,(im.width-s)/2,(im.height-s)/2,s,s,0,0,200,200);av=c.toDataURL('image/jpeg',.8);$('#gav').innerHTML=avatarHtml(av,90)};im.src=r.result};r.readAsDataURL(f)};
 $('#gent').onclick=()=>{const n=$('#gname').value.trim();if(!n)return toast('Please enter your name');
-profile={name:n,bio:$('#gbio').value.trim(),avatar:av};DB.set('profile',profile);DB.set('pdone',1);DB.set('out',0);g.classList.remove('show');renderHdr();render();award(10,'Welcome, '+n+'!')};return}
-if(DB.get('out',0)){g.innerHTML=`<div class="dlg" style="max-width:360px;text-align:center"><img src="icon-192.png" style="width:70px;height:70px;border-radius:18px"><h3>Welcome back</h3>${avatarHtml(profile.avatar,90)}<b>${esc(profile.name)}</b><div class="row" style="justify-content:center"><button class="btn" id="lin">Continue →</button></div><p><a href="#" id="lsw" style="color:var(--mute);font-size:13px">Not you? Switch profile</a></p></div>`;g.classList.add('show');
+profile={name:n,bio:$('#gbio').value.trim(),avatar:av};DB.set('profile',profile);DB.set('pdone',1);DB.set('out',0);g.classList.remove('show');renderHdr();render();award(10,'Welcome, '+n+'!')};}}
+function gate2(g){if(true){g.innerHTML=`<div class="dlg" style="max-width:360px;text-align:center"><img src="icon-192.png" style="width:70px;height:70px;border-radius:18px"><h3>Welcome back</h3>${avatarHtml(profile.avatar,90)}<b>${esc(profile.name)}</b><div class="row" style="justify-content:center"><button class="btn" id="lin">Continue →</button></div><p><a href="#" id="lsw" style="color:var(--mute);font-size:13px">Not you? Switch profile</a></p></div>`;g.classList.add('show');
 $('#lin').onclick=()=>{DB.set('out',0);g.classList.remove('show')};
-$('#lsw').onclick=async e=>{e.preventDefault();if(await dialog({title:'Switch profile?',text:'This erases all Studio data on this device unless you exported a backup.',ok:'Erase & switch',cancel:1})){Object.keys(localStorage).filter(k=>k.startsWith('studio_')).forEach(k=>localStorage.removeItem(k));location.reload()}}}
-else g.classList.remove('show')}
+$('#lsw').onclick=async e=>{e.preventDefault();if(await dialog({title:'Switch profile?',text:'This erases all Studio data on this device unless you exported a backup.',ok:'Erase & switch',cancel:1})){Object.keys(localStorage).filter(k=>k.startsWith('studio_')).forEach(k=>localStorage.removeItem(k));location.reload()}}}}
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),1800)}
 function layerOpen(html,onClose){const ov=document.getElementById('ov');let shut=0;
  if(!ov.classList.contains('show')){const dlg=document.getElementById('dlg');dlg.innerHTML=html;ov.classList.add('show');const close=()=>{if(shut)return;shut=1;ov.classList.remove('show');window._dc=null;onClose&&onClose()};window._dc=close;return{close,root:dlg}}
