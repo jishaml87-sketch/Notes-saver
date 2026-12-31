@@ -900,11 +900,11 @@ async function adExport(kind){try{let rows;if(kind=='users'){const s=await F().g
 function adMr(){const b=document.getElementById('adb');if(!b)return;if(AD.mrsub=='pins')return adPins();const fl=C.flags||{},fv=k=>fl[k]!==false&&(k!='beta'||fl.beta===true);
  const row=(id,i,t,s)=>`<button class="adr" id="${id}" style="width:100%;background:none;border-left:0;border-right:0;border-bottom:0;text-align:left;color:inherit;cursor:pointer;min-height:56px"><span style="color:var(--av)">${adIc(i,22)}</span><span class="tx"><b>${t}</b><small>${s}</small></span><span style="color:var(--am)">${adIc('chev',16)}</span></button>`;
  b.innerHTML=`<h2 class="adh">More</h2><div class="adcard" style="padding:4px 14px"><h4 style="padding-top:10px">Content tools</h4>
- ${row('m1','mega','Announcements','Text and image to every mailbox')}${row('m2','poll','Polls','Yes / no questions')}${row('m3','bolt','What’s new popup','Tell users about features')}${row('m4','clock','Scheduled posts','Send at a set time')}${row('m5','frame','Frame catalog','Push new styles and palettes')}${row('m6','star','Treasure of the week','Crown the most-liked')}${row('m7','list','Daily prompt','Set today’s challenge')}${row('m8','gift','Gift rewards','Search or random picker')}${row('m9','dl','Export data','Download users and campaigns (CSV)')}${row('m10','star','Pinned posts','Pin posts in order at the top')}${row('m11','list','Manage pop-ups & polls','Edit, unpublish, expire, delete or restore')}</div>
+ ${row('m1','mega','Announcements','Text and image to every mailbox')}${row('m2','poll','Polls','Yes / no questions')}${row('m3','bolt','What’s new popup','Tell users about features')}${row('m4','clock','Scheduled posts','Send at a set time')}${row('m5','frame','Frame catalog','Push new styles and palettes')}${row('m6','star','Treasure of the week','Crown the most-liked')}${row('m7','list','Daily prompt','Set today’s challenge')}${row('m8','gift','Gift rewards','Search or random picker')}${row('m9','dl','Export data','Download users and campaigns (CSV)')}${row('m10','star','Pinned posts','Pin posts in order at the top')}${row('m11','list','Manage pop-ups & polls','Edit, unpublish, expire, delete or restore')}${row('m12','gift','Redeem codes','Live / Off switch and code maker')}</div>
  <div class="adcard"><h4>Feature flags</h4>${[['chat','Chat','Friend messaging'],['giftFrames','Gift frames','Let users gift frames'],['signups','Sign-ups','Allow new registrations'],['beta','Beta features','Show experiments to admins']].map(([k,t,s])=>`<div class="adr"><div class="tx"><b>${t}</b><small>${s}</small></div>${adSw('fl_'+k,fv(k))}</div>`).join('')}<div class="adsp0">Chat, gift frames and sign-ups are enforced for everyone. Beta has no experiments yet.</div></div>
  <div class="adcard"><h4>Appearance</h4><div class="adr"><div class="tx"><b>Dark mode</b><small>For this console</small></div>${adSw('addk',AD.dark)}</div></div>
  <div style="margin-top:14px"><button class="adb s" id="mleg">Classic admin list</button></div>`;
- const go=(id,fn)=>{const e=b.querySelector('#'+id);if(e)e.onclick=fn};go('m1',()=>adminAnn());go('m2',()=>adminPolls());go('m3',()=>adminWhatsNew());go('m4',()=>adminAnn(true));go('m5',()=>adminFrames());go('m6',()=>adminTotw());go('m7',()=>adminPrompt());go('m8',()=>adminGift());go('m10',()=>{AD.mrsub='pins';adPaint()});go('m11',()=>adminManage());
+ const go=(id,fn)=>{const e=b.querySelector('#'+id);if(e)e.onclick=fn};go('m1',()=>adminAnn());go('m2',()=>adminPolls());go('m3',()=>adminWhatsNew());go('m4',()=>adminAnn(true));go('m5',()=>adminFrames());go('m6',()=>adminTotw());go('m7',()=>adminPrompt());go('m8',()=>adminGift());go('m10',()=>{AD.mrsub='pins';adPaint()});go('m11',()=>adminManage());go('m12',()=>adminRedeem());
  go('m9',async()=>{const k=await dialog({title:'Export data',text:'Type  users  or  campaigns  to download a CSV file.',input:1,value:'users',ok:'Download',cancel:1});if(k===null)return;adExport(String(k).trim().toLowerCase().startsWith('c')?'campaigns':'users')});
  ['chat','giftFrames','signups','beta'].forEach(k=>go('fl_'+k,async()=>{const cur=fv(k);try{await F().setDoc(F().doc(db(),'config','flags'),{[k]:!cur},{merge:true});C.flags=Object.assign({},C.flags,{[k]:!cur});adlog((cur?'Turned off ':'Turned on ')+k);toast('Saved ✅');adMr()}catch(e){toast(X.msg(e))}}));
  go('addk',()=>{AD.dark=!AD.dark;DB.set('adc_dark',AD.dark);adPaint()});go('mleg',()=>openAdminLegacy())}
@@ -1611,6 +1611,108 @@ setInterval(()=>{try{if(tab=='home'&&G.poll&&G.mvOk==G.poll.id)pollPop()}catch{}
 function drawPoll(){const e=document.getElementById('pollbox');if(e){e.outerHTML=pollHtml()||'<div id="pollbox"></div>';bindPoll();return}if(document.getElementById('xslot'))loadSlot()}
 
 
+
+// ---------- Redeem codes ----------
+(function(){const s=document.createElement('style');s.textContent=`.rcp{background:var(--bg1);padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 20px!important;overflow:auto}
+.rcb{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--deep);font:700 26px Inter,sans-serif;line-height:1;cursor:pointer;flex:none;box-shadow:0 2px 10px #16213e10}
+.rch{font:700 32px 'Playfair Display',serif;color:var(--deep);margin:0}
+.rcc{position:relative;overflow:hidden;border:1.5px solid #EBD3A0;border-radius:24px;padding:20px 18px 16px;background:radial-gradient(circle at 85% 12%,#FFF8E6 0,transparent 45%),linear-gradient(160deg,#FFF4DC,#FCE6BD);box-shadow:0 8px 24px #c9a22722}
+.rcc:before,.rcc:after{content:'✦';position:absolute;color:#E5B84C;opacity:.7}.rcc:before{right:22px;top:14px;font-size:30px}.rcc:after{left:16px;bottom:78px;font-size:22px}
+.rcn{display:inline-block;background:#F5DFA6;border:1px solid #E5C877;color:#7A5410;font:700 13px Inter,sans-serif;border-radius:999px;padding:6px 12px}
+.rco{color:#8A6A2A;font:500 14px Inter,sans-serif;margin-left:6px}
+.rct{font:700 30px 'Playfair Display',serif;color:var(--deep);margin:14px 0 6px}
+.rcc p{margin:0 0 14px;font-size:15.5px;line-height:1.45;color:#2b2540}
+.rcc input{width:100%;border:1px solid #E8D6AE;background:#FFFBF1;border-radius:16px;padding:15px 16px;font:500 16px Inter,sans-serif;color:var(--deep);letter-spacing:.5px}
+.rcc .rcbtn{display:flex;justify-content:flex-end;margin-top:12px}
+.rcs{font-size:13.5px;color:#4a4560;margin-top:12px;line-height:1.4}
+.rcr{margin-top:16px;padding:18px 16px}.rcr h3{font:700 22px 'Playfair Display',serif;margin:0 0 12px;color:var(--deep)}
+.rcg2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}.rcg3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.rct2{border:1px solid #EBD9BC;background:#FFF7EA;border-radius:14px;padding:12px 8px;text-align:center;font:600 14px Inter,sans-serif;color:var(--deep)}
+.rct2 i{display:block;font-style:normal;font-size:28px;margin-bottom:4px}.rcg2 .rct2{display:flex;align-items:center;gap:10px;justify-content:flex-start;padding:12px 14px;font-size:16px;font-weight:700}.rcg2 .rct2 i{display:inline;margin:0;font-size:26px}
+.rcf{font-size:14px;color:var(--deep);margin:14px 4px 4px}
+.rcz{border:1.5px dashed #E5C877;background:#FFF8E6;border-radius:16px;padding:14px;text-align:center;margin:10px 0;font:700 26px 'Playfair Display',serif;letter-spacing:1px;color:var(--deep);user-select:all;word-break:break-all}`;document.head.appendChild(s)})();
+const RC_MS=6*36e5,RC_RULES=`match /redeem/{code} {
+  allow get: if request.auth != null;
+  allow list, create, update, delete: if ADMIN_CHECK;
+  match /claims/{uid} {
+    allow create: if request.auth != null && request.auth.uid == uid
+      && get(/databases/$(database)/documents/redeem/$(code)).data.expAt > request.time.toMillis()
+      && (get(/databases/$(database)/documents/redeem/$(code)).data.toUid == ''
+          || get(/databases/$(database)/documents/redeem/$(code)).data.toUid == request.auth.uid);
+    allow read: if request.auth != null && (request.auth.uid == uid || ADMIN_CHECK);
+  }
+}`;
+const rcLive=()=>!!(C.flags&&C.flags.redeem===true);
+const rcNorm=s=>String(s||'').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,24);
+const rcGen=()=>{const a='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';let s='';for(let i=0;i<6;i++)s+=a[Math.floor(Math.random()*a.length)];return 'STUDIO-'+s};
+const rcLeft=ms=>{const d=ms-Date.now();if(d<=0)return 'expired';const m=Math.ceil(d/6e4);return m<60?m+' min left':Math.floor(m/60)+'h '+(m%60)+'m left'};
+async function rcFrame(){const W=wkOf(),w=W-Math.floor(Math.random()*13),slot=SLOTS[Math.floor(Math.random()*7)],fid='w'+w+'_'+slot,i=rwDef(fid);if(!i)return null;const ref=F().doc(db(),'users',me(),'rewards',fid);const ex=await F().getDoc(ref);if(ex.exists())return null;
+ await F().setDoc(ref,{fid,w,slot,kind:slot=='sun'?'sunday':'daily',src:'redeem',from:'Redeemed code',why:'A surprise from a redeem code',shown:true,seen:false,giftable:true,at:F().serverTimestamp()});C.rwL=undefined;return i.name}
+async function rcClaim(raw,btn){const code=rcNorm(raw),off=()=>{if(btn)btn.disabled=false};
+ if(!code)return toast('Enter your code first');if(!rcLive())return toast('Redeem codes are off right now');if(G.banned)return toast('Your account is suspended');
+ if(btn)btn.disabled=true;
+ try{const s=await F().getDoc(F().doc(db(),'redeem',code));if(!s.exists()){off();return toast('That code was not found')}
+  const d=s.data();if(+d.expAt<=Date.now()){off();return toast('This code has expired ⌛')}
+  if(d.toUid&&d.toUid!=me()){off();return toast('This code belongs to another account')}
+  const cref=F().doc(db(),'redeem',code,'claims',me());
+  if((C.me.redeemed||[]).includes(code)||(await F().getDoc(cref)).exists()){off();return toast('You already redeemed this code')}
+  try{await F().setDoc(cref,{at:F().serverTimestamp()})}catch(e){off();return toast(e.code=='permission-denied'?'This code can’t be redeemed (expired, used, or not set up yet)':X.msg(e))}
+  const uref=F().doc(db(),'users',me()),out=[],xpN=Math.max(0,Math.min(5000,+d.xp||0)),inkN=Math.max(0,Math.min(5000,+d.ink||0));
+  if(xpN){award(xpN,'Redeemed code 🎟️');out.push('⭐ +'+xpN+' XP')}
+  if(inkN){DB.set('inkp',inkPend()+inkN);inkFlush();inkPaint();out.push('🖋️ +'+inkN+' Ink')}
+  if(d.special){const kinds=['cover','plate','halo','bubble','frame'].sort(()=>Math.random()-.5);let got=null;
+   for(const k of kinds){if(got)break;
+    if(k=='frame'){try{const nm=await rcFrame();if(nm)got='🏵️ '+nm+' (Avatar Frame)'}catch{}continue}
+    const pool=(SH()[k]||[]).filter(it=>!owns(k,it[0]));if(!pool.length)continue;const it=pool[Math.floor(Math.random()*pool.length)];
+    try{await F().updateDoc(uref,{own:F().arrayUnion(k+':'+it[0])});C.me.own=[...(C.me.own||[]),k+':'+it[0]];got=KINDS.find(z=>z[0]==k)[1]+' '+it[1]+' ('+KINDS.find(z=>z[0]==k)[2]+')'}catch{}}
+   if(got)out.push('🎁 '+got)}
+  try{await F().updateDoc(uref,{redeemed:F().arrayUnion(code)});C.me.redeemed=[...(C.me.redeemed||[]),code]}catch{}
+  try{burst(['🎟️','✨','🎁'])}catch{}
+  const c2=X.modal(`<div style="text-align:center"><div class="wnnum">🎟️</div><h3 style="margin:12px 0 6px">Code redeemed!</h3>${out.length?out.map(x=>`<div style="font:700 18px Inter,sans-serif;margin:6px 0">${esc(x)}</div>`).join(''):'<div>Thank you!</div>'}${d.note?`<div style="margin-top:12px;background:var(--soft);border-radius:14px;padding:10px 12px;font-size:13px;text-align:left"><b>Note from the team:</b><br>${esc(d.note)}</div>`:''}</div><div class="row" style="justify-content:center"><button class="btn" id="rcok">Lovely</button></div>`);document.getElementById('rcok').onclick=c2;
+  const i2=document.getElementById('rci');if(i2)i2.value='';off()
+ }catch(e){off();toast(X.msg(e))}}
+function openRedeem(){if(!(C.user&&C.me))return toast('Sign in first');const live=rcLive();
+ const T=(i,t)=>`<div class="rct2"><i>${i}</i>${t}</div>`;
+ const body=live?`<div class="rcc"><span class="rcn">Admin Note</span><span class="rco">or Special Reward</span><h3 class="rct">Claim Your Rewards</h3><p>Hey Creator! Enter your code below to unlock special rewards, XP, Ink, or exclusive items.</p><input id="rci" placeholder="Enter your code (e.g., STUDIOXP2026)" autocapitalize="characters" autocomplete="off" spellcheck="false"><div class="rcbtn"><button class="btn" id="rcg">Claim Reward</button></div><div class="rcs">Codes expire after 6 hours from distribution. Each code can be redeemed once per account.</div></div>`
+  :`<div class="rcc" style="text-align:center"><div style="font-size:46px">🌙</div><h3 class="rct">Redeem is resting</h3><p>Codes are switched off right now. Watch our Instagram and your Mailbox for the next drop.</p></div>`;
+ const c=X.modal(`<div class="fsp rcp"><div style="display:flex;align-items:center;gap:14px;margin-bottom:16px"><button class="rcb" id="rcx" aria-label="Back">‹</button><h2 class="rch">Redeem Code</h2></div>${body}<div class="card rcr"><h3>Possible Rewards &amp; Collectibles</h3><div class="rcg2">${T('⭐','XP Boost')}${T('🖋️','Ink')}</div><b style="font-size:16px">Special Event Items:</b><div class="rcg3" style="margin-top:10px">${T('🖼️','Cover Art')}${T('🏷️','Name Ribbon')}${T('💫','Halo')}${T('💬','Chat Ink')}${T('🏵️','Avatar Frame')}</div></div><div class="rcf">Codes posted on Instagram or sent by admins are valid for limited hours only!</div></div>`);
+ document.getElementById('rcx').onclick=c;const g=document.getElementById('rcg'),i=document.getElementById('rci');
+ if(g){g.onclick=()=>rcClaim(i.value,g);i.onkeydown=e=>{if(e.key=='Enter')g.click()}}}
+C.openRedeem=openRedeem;
+async function adminRedeem(){let aud='public',sp=false,list=[],perr=false;
+ try{const s=await F().getDocs(F().query(F().collection(db(),'redeem'),F().orderBy('at','desc'),F().limit(15)));list=s.docs.map(d=>({id:d.id,...d.data()}))}catch(e){perr=e.code=='permission-denied'}
+ const cnt=await Promise.all(list.slice(0,8).map(x=>F().getCountFromServer(F().collection(db(),'redeem',x.id,'claims')).then(r=>r.data().count).catch(()=>null)));
+ const AUD={public:'📣 Anyone (Instagram)',user:'👤 Specific user',winner:'🏆 Contest winner'};
+ const c=X.modal(`<h3>🎟️ Redeem codes</h3>
+ <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border-radius:14px;padding:10px 12px"><div><b>Redeem page</b><div style="font-size:12px;color:var(--mute)">Users can only claim while it is Live</div></div><div class="chips" id="rcl" style="margin:0"><span class="chip ${rcLive()?'on':''}" data-l="1" style="cursor:pointer">🟢 Live</span><span class="chip ${rcLive()?'':'on'}" data-l="0" style="cursor:pointer">⚪ Off</span></div></div>
+ <b style="font-size:13px;display:block;margin-top:12px">New code</b>
+ <div class="chips" id="rca" style="margin:6px 0"></div><input id="rcu" placeholder="@username of the winner / user" style="display:none;margin-bottom:6px">
+ <div style="display:flex;gap:8px"><input id="rcxp" type="number" min="0" max="5000" placeholder="XP" value="50" style="flex:1"><input id="rcik" type="number" min="0" max="5000" placeholder="Ink" value="20" style="flex:1"></div>
+ <label style="display:flex;gap:10px;align-items:center;margin-top:8px;cursor:pointer"><input type="checkbox" id="rcsp" style="width:20px;height:20px;flex:none"><span>🎉 Special day: also give a random collectible</span></label>
+ <textarea id="rcnote" maxlength="140" placeholder="Admin note: why is this reward given? (shown to the user)" style="min-height:64px;margin-top:8px"></textarea>
+ <input id="rcc" maxlength="20" placeholder="Custom code (optional)" style="margin-top:6px;text-transform:uppercase">
+ <div style="font-size:12px;color:var(--mute);margin:6px 0">Every code expires automatically 6 hours after you create it.</div>
+ <div class="row"><button class="btn" id="rcmk">Create code</button><button class="btn s" id="rcb2">Back</button></div>
+ ${perr?`<div style="background:#FDECEF;border-radius:12px;padding:10px;font-size:12px;margin:8px 0">Firestore needs a rule for <b>/redeem</b> before codes work. <button class="btn s" id="rcrl" style="padding:4px 10px;margin-left:6px">Copy rule</button></div>`:''}
+ <b style="font-size:13px">Recent codes</b><div style="max-height:30vh;overflow:auto">${list.length?list.map((x,k)=>`<div class="item" style="display:block"><div style="display:flex;justify-content:space-between;gap:8px;align-items:center"><b style="letter-spacing:.5px">${esc(x.id)}</b><span style="font-size:12px;color:var(--mute)">${+x.expAt>Date.now()?'🟢 '+rcLeft(+x.expAt):'⌛ expired'}</span></div><div style="font-size:12px;color:var(--mute);word-break:break-word">${AUD[x.aud]||''}${x.toName?' · @'+esc(x.toName):''} · ${x.xp?x.xp+' XP ':''}${x.ink?x.ink+' Ink ':''}${x.special?'· 🎁 collectible ':''}${cnt[k]!=null?'· 👥 '+cnt[k]+' claimed':''}<br>${esc(x.note||'')}</div><div class="row" style="margin:6px 0 0;gap:6px"><button class="btn s" data-rc="copy|${x.id}" style="padding:4px 10px;font-size:12px">Copy</button>${+x.expAt>Date.now()?`<button class="btn s" data-rc="exp|${x.id}" style="padding:4px 10px;font-size:12px">⌛ Expire now</button>`:''}<button class="btn d" data-rc="del|${x.id}" style="padding:4px 10px;font-size:12px">🗑️</button></div></div>`).join(''):'<div class="empty">No codes yet</div>'}</div>`);
+ const drawA=()=>{const e=document.getElementById('rca');e.innerHTML=Object.entries(AUD).map(([k,l])=>`<span class="chip ${aud==k?'on':''}" data-a="${k}" style="cursor:pointer">${l}</span>`).join('');e.querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{aud=b.dataset.a;drawA()});document.getElementById('rcu').style.display=aud=='public'?'none':'block'};drawA();
+ document.getElementById('rcb2').onclick=()=>{c();openAdmin()};
+ const rl=document.getElementById('rcrl');if(rl)rl.onclick=()=>{try{navigator.clipboard.writeText(RC_RULES);toast('Rule copied. Replace ADMIN_CHECK with your admin condition')}catch{toast('Could not copy')}};
+ document.querySelectorAll('#rcl [data-l]').forEach(b=>b.onclick=async()=>{const on=b.dataset.l=='1';try{await F().setDoc(F().doc(db(),'config','flags'),{redeem:on},{merge:true});C.flags=Object.assign({},C.flags,{redeem:on});try{adlog('Redeem page '+(on?'live':'off'))}catch{}toast(on?'Redeem page is Live 🟢':'Redeem page is Off ⚪');c();adminRedeem()}catch(e){toast(X.msg(e))}});
+ document.querySelectorAll('[data-rc]').forEach(b=>b.onclick=async()=>{const[a,id]=b.dataset.rc.split('|');
+  if(a=='copy'){try{await navigator.clipboard.writeText(id);toast('Copied '+id)}catch{toast(id)}return}
+  try{if(a=='exp')await F().updateDoc(F().doc(db(),'redeem',id),{expAt:Date.now()});else{if(!confirm('Delete code '+id+'?'))return;await F().deleteDoc(F().doc(db(),'redeem',id))}c();adminRedeem()}catch(e){toast(X.msg(e))}});
+ document.getElementById('rcmk').onclick=async()=>{const note=document.getElementById('rcnote').value.trim(),xp=Math.max(0,Math.min(5000,+document.getElementById('rcxp').value||0)),ink=Math.max(0,Math.min(5000,+document.getElementById('rcik').value||0)),spc=document.getElementById('rcsp').checked;
+  if(!note)return toast('Add the admin note first');if(!xp&&!ink&&!spc)return toast('Add XP, Ink or a collectible');
+  const mk=document.getElementById('rcmk');mk.disabled=true;
+  try{let toUid='',toName='';if(aud!='public'){const h=document.getElementById('rcu').value.trim().replace(/^@/,'').toLowerCase();if(!h){mk.disabled=false;return toast('Enter the username')}const s=await F().getDocs(F().query(F().collection(db(),'users'),F().where('handle','==',h),F().limit(1)));if(s.empty){mk.disabled=false;return toast('No user @'+h)}toUid=s.docs[0].id;toName=h}
+   const code=rcNorm(document.getElementById('rcc').value)||rcGen();if((await F().getDoc(F().doc(db(),'redeem',code))).exists()){mk.disabled=false;return toast('That code already exists')}
+   const expAt=Date.now()+RC_MS;await F().setDoc(F().doc(db(),'redeem',code),{code,note:note.slice(0,140),xp,ink,special:spc,aud,toUid,toName,by:me(),at:F().serverTimestamp(),expAt});
+   try{adlog('Created redeem code '+code)}catch{}c();
+   const c2=X.modal(`<h3>🎟️ Code created</h3><div class="rcz" id="rcshow">${esc(code)}</div><div style="font-size:13px;color:var(--mute);text-align:center">Valid for 6 hours · ${aud=='public'?'anyone can claim it once':'only @'+esc(toName)+' can claim it'}</div><div class="row" style="justify-content:center"><button class="btn" id="rccp">Copy code</button><button class="btn s" id="rcdn">Done</button></div>`);
+   document.getElementById('rccp').onclick=()=>{try{navigator.clipboard.writeText(code);toast('Copied')}catch{toast(code)}};document.getElementById('rcdn').onclick=()=>{c2();adminRedeem()}
+  }catch(e){mk.disabled=false;toast(e.code=='permission-denied'?'Permission denied: add the /redeem Firestore rule first':X.msg(e))}}}
+
 // ---------- prompt archive ----------
 function promptArchive(){const days=[];for(let i=0;i<8;i++){const d=new Date();d.setDate(d.getDate()-i);const k=dkey(d);days.push({k,i,text:i==0?todayPrompt().text:PROMPTS[dnum(d)%PROMPTS.length][0]})}
  let sel=days[1],sort='new';const cache={};
@@ -1876,10 +1978,10 @@ const PRIV=[['online','🟢','Show when I am online','Friends can see Online and
 async function savePriv(){try{await F().updateDoc(F().doc(db(),'users',me()),{priv:C.priv});C.me.priv=C.priv;DB.set('priv',C.priv)}catch(e){toast(X.msg(e))}}
 function privHtml(){const bl=[...new Set([...C.blocked,...C.hid])].length;return `<div class="card" id="pvc" style="padding:16px 16px 18px"><b style="font-size:16px">🔒 Privacy & safety</b>${PRIV.map(([k,i,t,s,d])=>{const on=C.priv[k]!==false;return `<div class="item" style="align-items:center;gap:12px;padding:14px 0"><div style="flex:1"><b style="font-size:14px">${i} ${t}</b><div style="font-size:12px;color:var(--mute);margin-top:2px">${s}</div></div><span class="chip ${on?'on':''}" data-pv="${k}" style="cursor:pointer;flex:none">${on?'On':'Off'}</span></div>`}).join('')}
  <div class="item" style="align-items:center;gap:12px;padding:14px 0"><div style="flex:1"><b style="font-size:14px">✉️ Who can send me friend requests</b><div style="font-size:12px;color:var(--mute);margin-top:2px">Existing friends are not affected</div></div><span class="chip ${C.priv.reqs==='none'?'':'on'}" data-pv="reqs" style="cursor:pointer">${C.priv.reqs==='none'?'No one':'Everyone'}</span></div>
- <div class="row" style="margin-top:14px;gap:10px;flex-wrap:wrap"><button class="btn s" id="pvbl">🚫 Blocked accounts (${bl})</button><button class="btn s" id="pvink">🖋️ Inkwell · <span data-inkbal>${inkBal()}</span></button><button class="btn s" id="pvlog">📜 Past updates</button></div></div>`}
+ <div class="row" style="margin-top:14px;gap:10px;flex-wrap:wrap"><button class="btn s" id="pvbl">🚫 Blocked accounts (${bl})</button><button class="btn s" id="pvink">🖋️ Inkwell · <span data-inkbal>${inkBal()}</span></button><button class="btn s" id="pvrc">🎟️ Redeem code</button><button class="btn s" id="pvlog">📜 Past updates</button></div></div>`}
 function bindPriv(){const r=document.getElementById('pvc');if(!r)return;
  r.querySelectorAll('[data-pv]').forEach(e=>e.onclick=async()=>{const k=e.dataset.pv;if(k=='reqs')C.priv.reqs=C.priv.reqs==='none'?'all':'none';else C.priv[k]=C.priv[k]===false;await savePriv();const n=document.getElementById('pvc');if(n){n.outerHTML=privHtml();bindPriv()}toast('Saved')});
- r.querySelector('#pvbl').onclick=openBlocked;r.querySelector('#pvlog').onclick=openChangelog;r.querySelector('#pvink').onclick=()=>openShop()}
+ r.querySelector('#pvbl').onclick=openBlocked;r.querySelector('#pvlog').onclick=openChangelog;r.querySelector('#pvink').onclick=()=>openShop();const rb=r.querySelector('#pvrc');if(rb)rb.onclick=()=>openRedeem()}
 async function hideUser(uid){let wiped=0,ok=true;const pid=[me(),uid].sort().join('_');
  try{const s=await F().getDocs(F().collection(db(),'friendships',pid,'messages'));for(const d of s.docs){try{await F().deleteDoc(d.ref);wiped++}catch{ok=false;break}}}catch{}
  try{await F().deleteDoc(F().doc(db(),'friendships',pid))}catch{}
