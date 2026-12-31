@@ -19,7 +19,12 @@ const initial=n=>esc((n||'?').trim().charAt(0).toUpperCase()||'?');
 const other=f=>f.users.find(x=>x!==(C.user&&C.user.uid));
 const uName=(uid,fb)=>(C.users[uid]&&C.users[uid].name)||fb||'User';
 const nick=uid=>(C.nicks&&C.nicks[uid])||'';
-const disp=(uid,fb)=>nick(uid)||uName(uid,fb);
+C.vf={};C.vh={};
+const VH=s=>{let h=2166136261;s=String(s);for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0};
+function vmark(u){if(!u||!C.vf[u])return'';const h=VH(u);let s='';for(let b=31;b>=0;b--)s+=((h>>>b)&1)?'\u200c':'\u200b';return '\u2063'+s+'\u2064'}
+C.vmark=vmark;C.vset=(u,e)=>{if(e){C.vf[u]=e;C.vh[VH(u)]=u}else delete C.vf[u]};
+const disp=(uid,fb)=>(nick(uid)||uName(uid,fb))+vmark(uid);
+
 const uHandle=(uid,fb)=>(C.users[uid]&&C.users[uid].handle)||fb||'';
 function av(uid,name,sz){const u=C.users[uid];return `<div style="width:${sz}px;height:${sz}px;border-radius:50%;flex:none;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--soft);border:2px solid var(--gold);font-weight:700;color:var(--deep)">${u&&u.avatar?`<img src="${esc(u.avatar)}" style="width:100%;height:100%;object-fit:cover">`:initial(name)}</div>`}
 const COVERS=[['Sunrise','#FFE29F,#FFA99F'],['Ocean','#89F7FE,#66A6FF'],['Forest','#C1E1C1,#5D9C59'],['Lavender','#E0C3FC,#8EC5FC'],['Rose','#FBC2EB,#A6C1EE'],['Night','#2C3E50,#4CA1AF'],['Gold','#F6E27A,#C9A227'],['Peach','#FFDDD2,#F4A261']];
@@ -40,7 +45,18 @@ if(u){try{const s=await F.getDoc(F.doc(C.db,'users',u.uid));if(s.exists()){C.me=
 try{const ps=await F.getDoc(F.doc(C.db,'private',u.uid));C.nicks=ps.exists()?(ps.data().nicks||{}):{}}catch{C.nicks={}}
 if(C.me){listen();syncXp()}}else C.nicks={};
 redraw()}
-function listen(){const uid=C.user.uid;
+
+(function(){const s=document.createElement('style');s.textContent=`.vbg{display:inline-flex;align-items:center;justify-content:center;min-width:1.25em;height:1.25em;padding:0 .2em;border-radius:999px;background:var(--vc,#1D9BF0);color:#fff;font:700 .72em/1 system-ui,sans-serif;margin-left:5px;vertical-align:.1em;box-shadow:0 1px 3px #0003;box-sizing:border-box;-webkit-user-select:none;user-select:none}.vbg.tm{background:linear-gradient(135deg,#F6E27A,#C9A227);color:#3a2a0c;box-shadow:0 0 0 1.5px #fff9,0 1px 5px #c9a22766}.vrl{display:inline-block;margin-left:5px;padding:1px 8px;border-radius:999px;font:700 10px/1.55 Inter,system-ui,sans-serif;letter-spacing:.2px;vertical-align:.12em;background:var(--soft,#eee);color:var(--deep,#222);border:1px solid var(--line,#ddd);white-space:nowrap;font-style:normal}.vrl.tm{background:linear-gradient(135deg,#F6E27A,#E5B800);color:#3a2a0c;border-color:#E5B800}.vteam{display:inline-flex;align-items:center;gap:6px;margin-top:6px;padding:4px 12px;border-radius:999px;background:linear-gradient(135deg,#F6E27A,#E5B800);color:#3a2a0c;font:700 12px Inter,system-ui,sans-serif}`;document.head.appendChild(s)})();
+function vbadge(e){const tm=!!e.team,col=/^#[0-9a-f]{6}$/i.test(e.color||'')?e.color:'#1D9BF0';return `<span class="vbg${tm?' tm':''}" style="--vc:${col}" title="${esc(tm?'Studio Team · '+(e.role||''):(e.role||'Verified'))}">${esc(e.sym||'✔')}</span>${e.role?`<span class="vrl${tm?' tm':''}">${esc(e.role)}</span>`:''}`}
+C.vbadge=vbadge;
+C.vteam=u=>{const e=C.vf[u];return e&&e.team?`<div class="vteam">${esc(e.sym||'✦')} Official Studio Team${e.role?' · '+esc(e.role):''}</div>`:''};
+const VRE=/\u2063([\u200b\u200c]{32})\u2064/g;
+function vdeco(root){if(!root)return;const nodes=[];if(root.nodeType==3){if(root.nodeValue&&root.nodeValue.includes('\u2063'))nodes.push(root)}else if(root.nodeType==1){const tw=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue&&n.nodeValue.includes('\u2063')&&!/^(SCRIPT|STYLE|TEXTAREA|OPTION|TITLE)$/.test(n.parentNode.nodeName)?1:2});let n;while((n=tw.nextNode()))nodes.push(n)}
+ nodes.forEach(n=>{const t=n.nodeValue;let last=0,m;const fr=document.createDocumentFragment();VRE.lastIndex=0;while((m=VRE.exec(t))){fr.appendChild(document.createTextNode(t.slice(last,m.index)));let h=0;for(const ch of m[1])h=(h*2+(ch=='\u200c'?1:0))>>>0;const u=C.vh[h],e=u&&C.vf[u];if(e){const tp=document.createElement('template');tp.innerHTML=vbadge(e);fr.appendChild(tp.content)}last=m.index+m[0].length}
+  fr.appendChild(document.createTextNode(t.slice(last).replace(/[\u2063\u2064]/g,'')));if(n.parentNode)n.parentNode.replaceChild(fr,n)})}
+try{new MutationObserver(ms=>{for(const m of ms){if(m.type=='characterData')vdeco(m.target);else m.addedNodes.forEach(vdeco)}}).observe(document.documentElement,{childList:true,subtree:true,characterData:true})}catch{}
+function vlisten(){C.unsubs.push(F.onSnapshot(F.collection(C.db,'verified'),s=>{const m={},h={};s.docs.forEach(d=>{const x=d.data();m[d.id]=x;h[VH(d.id)]=d.id});C.vf=m;C.vh=h;try{drawPosts();drawFriends()}catch{}try{window.dispatchEvent(new Event('studio-vf'))}catch{}setTimeout(()=>vdeco(document.body),30)},()=>{}))}
+function listen(){const uid=C.user.uid;vlisten();
 C.unsubs.push(F.onSnapshot(F.query(F.collection(C.db,'posts'),F.orderBy('at','desc'),F.limit(60)),s=>{C.posts=s.docs.map(d=>({id:d.id,...d.data()}));need(C.posts.map(p=>p.uid));drawPosts()},e=>{C.err=msg(e);drawPosts()}));
 C.unsubs.push(F.onSnapshot(F.query(F.collection(C.db,'friendships'),F.where('users','array-contains',uid)),s=>{C.fr=s.docs.map(d=>({id:d.id,...d.data()})).filter(f=>!(f.status=='pending'&&f.requester!=C.user.uid&&C.blocked.includes(other(f))));need(C.fr.map(other));drawFriends();drawResults();const gp=document.getElementById('gsr');if(gp&&gp.style.display=='block')gsDraw()},e=>{C.err=msg(e);drawFriends()}))}
 function need(ids){[...new Set(ids)].forEach(async id=>{if(!id||id in C.users)return;C.users[id]=null;try{const s=await F.getDoc(F.doc(C.db,'users',id));if(s.exists()){C.users[id]=s.data();drawPosts();drawFriends();drawResults()}}catch{}})}
