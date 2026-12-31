@@ -455,7 +455,7 @@ function toggleTools(){toolsOpen=!toolsOpen;const g=$('#tgrid'),t=$('#tgl');if(!
  g.querySelectorAll('.tt.x').forEach(b=>{if(toolsOpen){b.removeAttribute('inert');b.removeAttribute('aria-hidden')}else{b.setAttribute('inert','');b.setAttribute('aria-hidden','true')}});
  if(toolsOpen)setTimeout(()=>{const l=g.querySelector('.tt.x:last-child');if(l&&toolsOpen)l.scrollIntoView({behavior:'smooth',block:'nearest'})},380)}
 V.home=function(){const HP=hprompt();
- return `<div class="hh"><div class="hlogo">Studio</div><div class="hgreet"><small>${greeting()}</small><b>${esc(userName())}</b></div><div class="hav" data-h="tool:more" role="button" aria-label="Profile">${userAv()}</div><button class="ib" data-h="search" aria-label="Search">${ic('search')}</button><button class="ib" id="hbell" data-h="mail" aria-label="Mail">${ic('bell')}<i class="dot"></i></button></div>
+ return `<div class="hh"><div class="hlogo">Studio</div><div class="hgreet"><small>${greeting()}</small><b>${esc(userName())}</b></div><div class="hav" data-h="pcard" role="button" aria-label="Profile">${userAv()}</div><button class="ib" data-h="search" aria-label="Search">${ic('search')}</button><button class="ib" id="hbell" data-h="mail" aria-label="Mail">${ic('bell')}<i class="dot"></i></button></div>
 <div class="hero"><div class="hero-t"><h2>Make something meaningful today</h2><p>Small ideas, beautifully crafted.</p><button class="cta" data-h="capture">${ic('spark',18)} Capture an idea</button></div><div class="ringw">${ringHtml()}</div></div>
 ${lvlBar(xp)}<div class="qa">${[['draft','file','New draft'],['poem','feather','New poem'],['cover','book','Book cover'],['voice','mic','Voice note']].map(([a,i,l])=>`<button class="qb" data-h="${a}">${ic(i,26)}<span>${l}</span></button>`).join('')}</div>
 ${window.HPROMO?HPROMO('spotlight'):''}${window.HBOOST?HBOOST():''}<div class="sh"><h3>Continue creating</h3><a data-h="seeall">See all ${ic('chev',14)}</a></div>${homeContinue()}
@@ -473,6 +473,7 @@ function libPaint(){const el=$('#lbody');if(!el)return;if(libSeg=='drafts'){el.i
 async function answerLocal(t){stashWriter();writer='';wimgs=[];DB.set('writer','');DB.set('wimgs',[]);DB.set('wtitle',t);go('writer');setTimeout(()=>{const e=$('#wt');if(e)e.focus()},250)}
 function hAct(a){
  if(a==='toggletools')return toggleTools();
+ if(a==='pcard'){if(window.C&&C.pcView&&C.user&&C.me)return C.pcView();return go('more')}
  if(a.startsWith('tool:')){const t=a.slice(5);if(!V[t])return toast('Open Explore and sign in to use this');return go(t)}
  if(a.startsWith('vc:'))return vcOpen(a.slice(3));
  if(a.startsWith('promo:'))return window.PROMOGO&&PROMOGO(a.slice(6));
