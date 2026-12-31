@@ -1613,7 +1613,7 @@ function drawPoll(){const e=document.getElementById('pollbox');if(e){e.outerHTML
 
 
 // ---------- Redeem codes ----------
-(function(){const s=document.createElement('style');s.textContent=`.rcp{background:var(--bg1);padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 20px!important;overflow:auto}
+(function(){const s=document.createElement('style');s.textContent=`.rcp>*{flex:none}.rcp{background:var(--bg1);padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 20px!important;overflow:auto}
 .rcb{width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--deep);font:700 26px Inter,sans-serif;line-height:1;cursor:pointer;flex:none;box-shadow:0 2px 10px #16213e10}
 .rch{font:700 32px 'Playfair Display',serif;color:var(--deep);margin:0}
 .rcc{position:relative;overflow:hidden;border:1.5px solid #EBD3A0;border-radius:24px;padding:20px 18px 16px;background:radial-gradient(circle at 85% 12%,#FFF8E6 0,transparent 45%),linear-gradient(160deg,#FFF4DC,#FCE6BD);box-shadow:0 8px 24px #c9a22722}
