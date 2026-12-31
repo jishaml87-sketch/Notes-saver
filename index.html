@@ -144,6 +144,20 @@ html,body{overscroll-behavior-y:none}.ov,.dlg{overscroll-behavior:contain}
 <nav id="nav"></nav><div id="view"></div>
 <button class="fab" id="fab" title="Quick idea">✨</button>
 <nav id="btab" aria-label="Main"></nav>
+<div id="boot" role="status" aria-label="Loading Studio"><style>
+#boot{position:fixed;inset:0;z-index:99999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:linear-gradient(180deg,var(--bg1,#fbf6ee),var(--bg2,#f3e9d9));transition:opacity .4s}
+#boot.out{opacity:0;pointer-events:none}
+#boot svg{width:150px;height:110px;overflow:visible}
+#boot .bk{fill:var(--card,#fffaf1);stroke:var(--gold,#c9803a);stroke-width:3;stroke-linejoin:round}
+#boot .ln{stroke:var(--gold,#c9803a);stroke-width:3;stroke-linecap:round;stroke-dasharray:60;stroke-dashoffset:60;opacity:.8;animation:bwr 2.4s ease-in-out infinite}
+#boot .l2{animation-delay:.5s}#boot .l3{animation-delay:1s}
+#boot .pen{animation:bpen 2.4s ease-in-out infinite;transform-origin:50% 50%}
+#boot b{font:700 22px 'Playfair Display',Georgia,serif;color:var(--deep,#5a3a1a);letter-spacing:.5px}
+#boot small{color:var(--mute,#8a7a68);font:500 13px system-ui,sans-serif}
+@keyframes bwr{0%{stroke-dashoffset:60}60%,100%{stroke-dashoffset:0}}
+@keyframes bpen{0%{transform:translate(0,0) rotate(0)}20%{transform:translate(32px,0) rotate(-4deg)}40%{transform:translate(0,14px) rotate(2deg)}60%{transform:translate(32px,14px) rotate(-4deg)}80%{transform:translate(0,28px) rotate(2deg)}100%{transform:translate(0,0) rotate(0)}}
+</style><svg viewBox="0 0 150 110" aria-hidden="true"><path class="bk" d="M75 18C60 8 30 8 10 16v78c20-8 50-8 65 2z"/><path class="bk" d="M75 18c15-10 45-10 65-2v78c-20-8-50-8-65 2z"/><path class="ln" d="M24 36h38"/><path class="ln l2" d="M24 52h38"/><path class="ln l3" d="M24 68h28"/><g class="pen"><path d="M88 30l22-22 8 8-22 22-12 4z" fill="var(--gold,#c9803a)" stroke="var(--deep,#5a3a1a)" stroke-width="2.5" stroke-linejoin="round"/><path d="M88 30l-4 12 12-4z" fill="var(--deep,#5a3a1a)"/></g></svg><b>Studio</b><small>Opening your pages…</small></div>
+<script>window.hideBoot=function(){var b=document.getElementById('boot');if(!b)return;b.classList.add('out');setTimeout(function(){b&&b.remove()},450)};setTimeout(function(){window.hideBoot()},9000);addEventListener('load',function(){var c=window.FIREBASE_CONFIG||{};if(!(c.apiKey&&!/^PASTE/.test(c.apiKey)))setTimeout(window.hideBoot,300)});</script>
 <div class="ov" id="gate" style="background:linear-gradient(180deg,var(--bg1),var(--bg2));z-index:8;overflow:auto"></div><div class="ov" id="ov"><div class="dlg" id="dlg"></div></div><div class="toast" id="toast"></div>
 <script>
 const $=s=>document.querySelector(s);
@@ -166,16 +180,16 @@ function renderHdr(){const i=lvl(xp);document.documentElement.style.setProperty(
 const p=profile;$('#hdr').innerHTML=`<div class="av">${p.avatar?`<img src="${esc(p.avatar)}">`:'👤'}</div><div class="in"><div class="nm"><span>${esc(p.name||'Tap to set profile')}</span><span class="lv">${L[1]} Lv ${i+1} · ${L[2]}</span></div><div class="bar"><i style="width:${pct}%"></i></div><div class="xp">${xp} XP${N?` · ${N[0]-xp} to ${N[1]} ${N[2]}`:' · Max level!'} · ${xday().n}/${dCap()} today</div></div>`;
 $('#hdr').onclick=()=>{if(window.C&&C.user&&C.me&&C.pc)C.pc(C.user.uid);else if(window.C&&C.user&&!C.me)toast('Loading your profile…');else go('profile')}}
 function burst(e){for(let k=0;k<14;k++){const s=document.createElement('span');s.className='fl';s.textContent=e[k%e.length];s.style.left=(10+Math.random()*80)+'vw';s.style.top=(55+Math.random()*30)+'vh';s.style.animationDelay=Math.random()*.4+'s';document.body.appendChild(s);setTimeout(()=>s.remove(),2200)}}
-const XP_BASE=60,XP_FROM=9,XP_DAYS=21;
+const XP_BASE=60,XP_FROM=7,XP_DAYS=12,XP_BOOST=2;
 const XCAPS=(()=>{const a=[];let prev=XP_BASE;LEVELS.forEach((l,i)=>{if(i<XP_FROM){a.push(XP_BASE);return}const N=LEVELS[i+1],gap=N?N[0]-l[0]:0,raw=Math.ceil(gap/XP_DAYS/10)*10;prev=Math.max(prev,raw);a.push(prev)});return a})();
 function dCap(){return XCAPS[Math.min(lvl(xp),XCAPS.length-1)]}
 function gCap(){return Math.round(dCap()/2)}
 function xmul(){return dCap()/XP_BASE}
-function sx(n){return Math.max(1,Math.round(n*xmul()))}
+function sx(n){return Math.max(1,Math.round(n*xmul()*XP_BOOST))}
 
 function xday(){const t=new Date().toDateString();let d=DB.get('xday',null);if(!d||d.t!==t)d={t,n:0,g:0};return d}
-async function award(n,why,kind){if(window._xpPre)window._xpPre=0;else n=sx(n);const dd=xday();let room=dCap()-dd.n;if(kind=='game')room=Math.min(room,gCap()-dd.g);if(room<=0){toast(kind=='game'?'Game points limit reached for today 🎮':'Daily XP limit reached ('+dCap()+'). Come back tomorrow!');return false}
-n=Math.min(n,room);dd.n+=n;if(kind=='game')dd.g+=n;DB.set('xday',dd);const before=lvl(xp);xp+=n;DB.set('xp',xp);renderHdr();$('#hdr').classList.remove('pop');void $('#hdr').offsetWidth;$('#hdr').classList.add('pop');toast(`+${n} XP · ${why}`);
+async function award(n,why,kind){let _b0=n;if(window._xpPre){window._xpPre=0;_b0=n/Math.max(1,xmul()*XP_BOOST)}else n=sx(n);const dd=xday();let room=dCap()-dd.n;if(kind=='game')room=Math.min(room,gCap()-dd.g);if(room<=0){toast(kind=='game'?'Game points limit reached for today 🎮':'Daily XP limit reached ('+dCap()+'). Come back tomorrow!');return false}
+n=Math.min(n,room);dd.n+=n;if(kind=='game')dd.g+=n;DB.set('xday',dd);const before=lvl(xp);xp+=n;DB.set('xp',xp);let _ik=0;try{_ik=window.earnInk?window.earnInk(_b0,kind):0}catch{}renderHdr();$('#hdr').classList.remove('pop');void $('#hdr').offsetWidth;$('#hdr').classList.add('pop');toast(`+${n} XP${_ik?' · +'+_ik+' 🖋️':''} · ${why}`);
 const a=lvl(xp);if(a>before){burst(['✨','🎉','⭐',LEVELS[a][1]]);setTimeout(()=>dialog({title:'Level up! '+LEVELS[a][1],text:`You reached Level ${a+1}: ${LEVELS[a][2]}. Keep creating!`,ok:'Awesome'}),600)}}
 let streak=DB.get('streak',{last:'',n:0});
 (function daily(){const t=new Date().toDateString();if(streak.last!==t){const y=new Date(Date.now()-864e5).toDateString();streak.n=streak.last===y?streak.n+1:1;streak.last=t;DB.set('streak',streak);setTimeout(()=>award(3+Math.min(streak.n,3),'Daily visit 🔥'+streak.n),800)}})();
@@ -248,6 +262,9 @@ function layerOpen(html,onClose){const ov=document.getElementById('ov');let shut
  if(!ov.classList.contains('show')){const dlg=document.getElementById('dlg');dlg.innerHTML=html;ov.classList.add('show');const close=()=>{if(shut)return;shut=1;ov.classList.remove('show');window._dc=null;onClose&&onClose()};window._dc=close;return{close,root:dlg}}
  const el=document.createElement('div');el.className='ov show stk';el.style.zIndex=String(10+document.querySelectorAll('.ov.stk').length);el.innerHTML='<div class="dlg"></div>';const dlg=el.firstChild;dlg.innerHTML=html;document.body.appendChild(el);const prev=window._dc;
  const close=()=>{if(shut)return;shut=1;el.remove();window._dc=prev;onClose&&onClose()};window._dc=close;return{close,root:dlg}}
+document.addEventListener('mousedown',e=>{window._bd=e.target},true);
+document.addEventListener('click',e=>{const t=e.target;if(!t||!t.classList||!t.classList.contains('ov')||t.id=='gate')return;if(window._bd!==t)return;if(t.id!='ov'&&!t.classList.contains('stk'))return;const all=[...document.querySelectorAll('.ov.stk')];if(t.classList.contains('stk')&&t!==all[all.length-1])return;if(window._dc)window._dc()});
+document.addEventListener('keydown',e=>{if(e.key=='Escape'&&window._dc){const o=document.getElementById('ov');if(o&&o.classList.contains('show')||document.querySelector('.ov.stk'))window._dc()}});
 function dialog({title,text,input,value,ok='OK',cancel}){return new Promise(res=>{
  const html=`<h3>${esc(title)}</h3>${text?`<p>${esc(text)}</p>`:''}${input?`<textarea id="dv" style="min-height:90px">${esc(value||'')}</textarea>`:''}<div class="row">${cancel?'<button class="btn s" id="dc">Cancel</button>':''}<button class="btn" id="dk">${ok}</button></div>`;
  const L=layerOpen(html);let done=0;const close=v=>{if(done)return;done=1;L.close();res(v)};window._dc=close;
